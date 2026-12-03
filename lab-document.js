@@ -6,6 +6,23 @@ function labDocument(patient, sb) {
     const client = sb;
     return {
         patient, profile:null, isAdmin:false, loading:true, saving:false, errorMessage:'', notice:'',
+        _patientKey:'',
+        syncPatient(p){
+            if(!p)return;
+            const next={
+                ...p,
+                id:p.id||p.patient_id||p.patientId||null,
+                name:p.name||p.Name||p.patient_name||p.patientName||p.PatientName||'ไม่ระบุชื่อ',
+                hn:p.hn||p.HN||p.hn_no||p.hnNo||'',
+                an:String(p.an||p.AN||p.An||p.admission_no||p.admissionNo||'').trim(),
+                ward:p.ward||p.Ward||p.dept||p.department||''
+            };
+            const key=[next.id,next.an,next.hn,next.name,next.ward].join('|');
+            if(key===this._patientKey)return;
+            this._patientKey=key;
+            this.patient=next;
+            if(this.profile&&next.an)this.load().catch(e=>this.errorMessage=e.message||String(e));
+        },
         currentTab:'send', settings:[], orders:[], followups:[], auditRows:[], auditId:null, editingFollow:null,
         form:{settingId:'',customName:'',sentDate:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]},
         settingForm:{id:'',test_name:'',days:'3,5'},
@@ -23,7 +40,7 @@ function labDocument(patient, sb) {
                 const {data:p,error:pe}=await client.from('profiles').select('id,full_name,username,role,status').eq('id',session.user.id).single();
                 if(pe||!p||p.status!=='active')throw new Error('ไม่สามารถตรวจสอบสิทธิ์ผู้ใช้งานได้');
                 this.profile=p;this.isAdmin=p.role==='admin';
-                await this.load();
+                if(this.patient?.an)await this.load();
                 window.dispatchEvent(new CustomEvent('lab-count-updated',{detail:{count:this.pendingCount}}));
             }catch(e){this.errorMessage=e.message||String(e)}finally{this.loading=false}
         },
