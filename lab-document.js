@@ -2,7 +2,7 @@ function labDocument(patient, sb) {
     return {
         patient, sb, profile:null, isAdmin:false, loading:true, saving:false, errorMessage:'', notice:'',
         currentTab:'send', settings:[], orders:[], followups:[], auditRows:[], auditId:null, editingFollow:null,
-        form:{settingId:'',customName:'',sentDate:new Date().toISOString().slice(0,10),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]},
+        form:{settingId:'',customName:'',sentDate:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]},
         settingForm:{id:'',test_name:'',days:'3,5'},
         resultForm:{status:'pending',value:'',details:'',receivedDate:new Date().toISOString().slice(0,10)},
         get isHC(){const s=this.settings.find(x=>x.id===this.form.settingId);return !!s&&/^H\/C\s*1$/i.test(s.test_name)},
