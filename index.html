@@ -204,6 +204,96 @@
         }
     }
 </style>
+    <style id="clinical-telemetry-ui">
+
+    /* =========================================================
+       Clinical Telemetry UI — visual-only chart workspace layer
+       Preserves Alpine bindings, form controls, handlers and print DOM.
+    ========================================================= */
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'IBM Plex Sans Thai','Inter',sans-serif; background:#F8FAFC; color:#1E293B; }
+    input, select, textarea, button { font-family: inherit; }
+    input[type="number"], input[type="date"], input[type="time"], input[inputmode="numeric"],
+    .tabular-nums, [x-text*="HN"], [x-text*="AN"], [x-text*="Date"], [x-text*="date"],
+    [x-text*="Time"], [x-text*="time"], [x-text*="score"], [x-text*="Score"] { font-variant-numeric: tabular-nums lining-nums; }
+    [x-show="viewMode === 'chart'"] { background:#F8FAFC !important; color:#1E293B; }
+    [x-show="viewMode === 'chart'"] > header {
+        min-height:104px; height:auto; padding:16px 24px; gap:16px; flex-wrap:wrap;
+        background:#fff; border-bottom:1px solid #E2E8F0; box-shadow:0 1px 2px rgb(15 23 42 / .04);
+    }
+    [x-show="viewMode === 'chart'"] > header > div:first-child { gap:16px; min-width:0; }
+    [x-show="viewMode === 'chart'"] > header > div:first-child > div:first-child {
+        width:48px;height:48px;flex:0 0 48px;border-radius:14px;background:#CCFBF1;color:#0F766E;
+        box-shadow:none;font-size:20px;
+    }
+    [x-show="viewMode === 'chart'"] > header h1 { font-size:20px; line-height:1.35; color:#0F172A; }
+    [x-show="viewMode === 'chart'"] > header h1 + div { gap:8px 16px; flex-wrap:wrap; color:#64748B; letter-spacing:0; }
+    [x-show="viewMode === 'chart'"] > header h1 + div span { font-variant-numeric:tabular-nums; }
+    [x-show="viewMode === 'chart'"] > header > div:last-child { gap:12px; }
+    [x-show="viewMode === 'chart'"] > header > div:last-child > div {
+        padding:8px 18px;border:1px solid #A7F3D0;background:#ECFDF5;box-shadow:none;border-radius:14px;
+    }
+    [x-show="viewMode === 'chart'"] > header > div:last-child > div span:last-child { font-size:26px; }
+    [x-show="viewMode === 'chart'"] > header > button { color:#64748B; }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > aside {
+        background:#fff;border-right:1px solid #E2E8F0;box-shadow:1px 0 3px rgb(15 23 42 / .025);
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > aside button {
+        border-radius:12px;transition:background-color .15s ease,color .15s ease,border-color .15s ease;
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > aside button:hover {
+        background:#F0FDFA;color:#0F766E;border-color:#CCFBF1;
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > aside .sticky {
+        background:#fff;border-color:#E2E8F0;
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main {
+        background:#F8FAFC;padding:24px clamp(16px,3vw,40px);
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main > div { max-width:1180px; }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main [class*="rounded-[2.5rem]"],
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main [class*="rounded-3xl"] {
+        border-radius:16px;box-shadow:0 1px 2px rgb(15 23 42 / .04);border:1px solid #E2E8F0;
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main section {
+        scroll-margin-top:16px;
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main section > div:first-child {
+        border-color:#0F766E;
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main section > div:first-child h4 {
+        color:#0F172A;
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main input:not([type="checkbox"]):not([type="radio"]),
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main select,
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main textarea {
+        min-height:40px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#1E293B;
+        box-shadow:0 1px 2px rgb(15 23 42 / .04);transition:border-color .15s ease,box-shadow .15s ease;
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main input:focus,
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main select:focus,
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main textarea:focus {
+        outline:none;border-color:#0F766E;box-shadow:0 0 0 3px rgb(15 118 110 / .12);
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main label { color:#475569; }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main button {
+        border-radius:10px;transition:filter .15s ease,transform .15s ease,box-shadow .15s ease;
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main button:focus-visible,
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > aside button:focus-visible {
+        outline:3px solid rgb(14 165 233 / .35);outline-offset:2px;
+    }
+    [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main table {
+        border-color:#E2E8F0;border-radius:12px;overflow:hidden;
+    }
+    @media (max-width: 767px) {
+        [x-show="viewMode === 'chart'"] > header { padding:12px 14px; }
+        [x-show="viewMode === 'chart'"] > header h1 { font-size:17px; }
+        [x-show="viewMode === 'chart'"] > div.flex.flex-1 > main { padding:14px 10px; }
+        [x-show="viewMode === 'chart'"] > div.flex.flex-1 > aside { max-width: min(82vw,320px); }
+    }
+
+    </style>
 </head>
 <body x-data="nurseApp()" x-init="init()" @lab-count-updated.window="labPendingCount = $event.detail.count" class="antialiased">
 
