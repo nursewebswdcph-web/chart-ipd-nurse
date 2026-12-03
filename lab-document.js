@@ -1,0 +1,110 @@
+function labDocument(patient, sb) {
+    return {
+        patient, sb, profile:null, isAdmin:false, loading:true, saving:false, errorMessage:'', notice:'',
+        currentTab:'send', settings:[], orders:[], followups:[], auditRows:[], auditId:null, editingFollow:null,
+        form:{settingId:'',customName:'',sentDate:new Date().toISOString().slice(0,10),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]},
+        settingForm:{id:'',test_name:'',days:'3,5'},
+        resultForm:{status:'pending',value:'',details:'',receivedDate:new Date().toISOString().slice(0,10)},
+        get isHC(){const s=this.settings.find(x=>x.id===this.form.settingId);return !!s&&/^H\/C\s*1$/i.test(s.test_name)},
+        get selectedSetting(){return this.settings.find(x=>x.id===this.form.settingId)},
+        get scheduleText(){const s=this.selectedSetting;return s?(s.followup_days||[]).map(n=>'D'+n+' ('+this.thaiDate(this.addDays(this.form.sentDate,n))+')').join(', ')||'ยังไม่ได้กำหนดรอบติดตาม':'-'},
+        get pendingCount(){return this.followups.filter(f=>f.result_status!=='final'&&(f.due_date<=this.today())).length},
+        get lateCount(){return this.followups.filter(f=>f.result_status!=='final'&&f.due_date<this.today()).length},
+        get finalCount(){return this.followups.filter(f=>f.result_status==='final').length},
+        async init(){
+            try{
+                const {data:{session}}=await this.sb.auth.getSession();
+                if(!session)throw new Error('ไม่พบเซสชันเข้าสู่ระบบ กรุณาออกและเข้าสู่ระบบใหม่');
+                const {data:p,error:pe}=await this.sb.from('profiles').select('id,full_name,username,role,status').eq('id',session.user.id).single();
+                if(pe||!p||p.status!=='active')throw new Error('ไม่สามารถตรวจสอบสิทธิ์ผู้ใช้งานได้');
+                this.profile=p;this.isAdmin=p.role==='admin';
+                await this.load();
+                window.dispatchEvent(new CustomEvent('lab-count-updated',{detail:{count:this.pendingCount}}));
+            }catch(e){this.errorMessage=e.message||String(e)}finally{this.loading=false}
+        },
+        today(){return new Date().toISOString().slice(0,10)},
+        addDays(date,days){const a=String(date).split('-').map(Number),d=new Date(a[0],a[1]-1,a[2],12);d.setDate(d.getDate()+Number(days));return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},
+        thaiDate(v){if(!v)return '-';const a=String(v).slice(0,10).split('-');return Number(a[2])+'/'+Number(a[1])+'/'+(Number(a[0])+543)},
+        thaiDateTime(v){return v?new Date(v).toLocaleString('th-TH'):'-'},
+        async load(){
+            const [s,o]=await Promise.all([
+                this.sb.from('lab_test_settings').select('*').order('sort_order').order('test_name'),
+                this.sb.from('lab_specimen_orders').select('*').eq('patient_an',String(this.patient?.an||'')).order('sent_date',{ascending:false}).order('created_at',{ascending:false})
+            ]);
+            if(s.error)throw s.error;if(o.error)throw o.error;
+            this.settings=s.data||[];this.orders=o.data||[];
+            const ids=this.orders.map(x=>x.id);
+            if(ids.length){const f=await this.sb.from('lab_followups').select('*').in('specimen_order_id',ids).order('due_date');if(f.error)throw f.error;this.followups=f.data||[]}else this.followups=[];
+            window.dispatchEvent(new CustomEvent('lab-count-updated',{detail:{count:this.pendingCount}}));
+        },
+        onTestChange(){this.form.bottles=1;this.form.customDates=[];this.refreshSchedule()},
+        refreshSchedule(){},
+        orderName(id){const o=this.orders.find(x=>x.id===id);return o?o.test_name:'รายการตรวจ'},
+        sourceLabel(o){return (o.source==='community'?'ส่งจาก รพช.':o.source==='other'?'อื่น ๆ':'ส่งบนวอร์ด')+(o.source_detail?' · '+o.source_detail:'')},
+        statusLabel(s){return s==='final'?'ผลสมบูรณ์':s==='preliminary'?'ผลเบื้องต้น · ยังติดตาม':'รอผล'},
+        isLate(f){return f.result_status!=='final'&&f.due_date<this.today()},
+        isDue(f){return f.result_status!=='final'&&f.due_date===this.today()},
+        async saveOrder(){
+            if(this.saving)return;this.saving=true;this.errorMessage='';
+            try{
+                if(!this.patient?.an)throw new Error('ไม่พบ AN ของผู้ป่วย');
+                const custom=this.form.settingId==='custom',s=this.selectedSetting;
+                if(!custom&&!s)throw new Error('กรุณาเลือกรายการตรวจ');
+                const name=custom?this.form.customName.trim():s.test_name;
+                if(!name)throw new Error('กรุณาระบุชื่อรายการตรวจ');
+                if(!this.form.sentDate)throw new Error('กรุณาระบุวันที่ส่งตรวจ');
+                let dates=custom?this.form.customDates.filter(Boolean):((s.followup_days||[]).map(n=>this.addDays(this.form.sentDate,n)));
+                dates=[...new Set(dates)].sort();
+                if(dates.length>8||dates.some(d=>d<this.form.sentDate))throw new Error('ตรวจสอบวันติดตาม ต้องไม่ก่อนวันส่งและไม่เกิน 8 รอบ');
+                if(custom&&dates.length===0)throw new Error('กรุณากำหนดวันติดตามอย่างน้อย 1 รอบ');
+                const isHC=!custom&&/^H\/C\s*1$/i.test(s.test_name);
+                const names=isHC&&Number(this.form.bottles)===2?['H/C 1','H/C 2']:[isHC?'H/C 1':name];
+                const payload=names.map(n=>{
+                    const setting=this.settings.find(x=>x.test_name===n);
+                    return {patient_id:this.patient.id||null,patient_an:String(this.patient.an),patient_hn:this.patient.hn||null,patient_name:this.patient.name||null,ward:this.patient.ward||this.patient.dept||null,test_setting_id:custom?null:(setting?.id||s.id),test_name:n,is_custom:custom,sent_date:this.form.sentDate,source:this.form.source,source_detail:this.form.source==='ward'?null:(this.form.sourceDetail||null),notes:this.form.notes||null,followup_due_dates:dates,created_by:this.profile.id,created_by_name:this.profile.full_name||this.profile.username||null};
+                });
+                const {error}=await this.sb.from('lab_specimen_orders').insert(payload);if(error)throw error;
+                this.form={settingId:'',customName:'',sentDate:this.today(),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]};
+                await this.load();this.currentTab='follow';this.notice='บันทึกการส่งตรวจเรียบร้อย'+(names.length===2?' (สร้าง H/C 1 และ H/C 2 แล้ว)':'');
+            }catch(e){this.errorMessage=e.message||String(e)}finally{this.saving=false}
+        },
+        editResult(f){this.editingFollow=f;this.resultForm={status:f.result_status||'pending',value:f.result_value||'',details:f.result_details||'',receivedDate:f.received_date||this.today()}},
+        async saveResult(){
+            try{
+                const f=this.editingFollow;if(!f)throw new Error('ไม่พบรอบติดตาม');
+                if(this.resultForm.status!=='pending'&&!this.resultForm.value.trim())throw new Error('กรุณาบันทึกผลตรวจ');
+                const now=new Date().toISOString(),status=this.resultForm.status;
+                const {error}=await this.sb.from('lab_followups').update({result_status:status,result_value:this.resultForm.value.trim()||null,result_details:this.resultForm.details.trim()||null,received_date:this.resultForm.receivedDate||null,updated_by:this.profile.id,updated_by_name:this.profile.full_name||this.profile.username||null,updated_at:now,resolved_at:status==='final'?now:null}).eq('id',f.id);
+                if(error)throw error;this.editingFollow=null;await this.load();this.notice=status==='final'?'บันทึกผลสมบูรณ์ ปิดการแจ้งเตือนเฉพาะรอบนี้แล้ว':'บันทึกผลแล้ว ระบบยังแจ้งเตือนจนกว่าจะบันทึกผลสมบูรณ์';
+            }catch(e){this.errorMessage=e.message||String(e)}
+        },
+        async showAudit(f){
+            this.auditId=f.id;const {data,error}=await this.sb.from('lab_result_audit').select('id,action,old_data,new_data,changed_by_name,changed_at').eq('record_id',f.id).order('changed_at',{ascending:false});
+            if(error){this.errorMessage=error.message;return}this.auditRows=data||[];
+        },
+        editSetting(s){this.settingForm={id:s.id,test_name:s.test_name,days:(s.followup_days||[]).join(',')}},
+        async saveSetting(){
+            try{
+                if(!this.isAdmin)throw new Error('เฉพาะผู้ดูแลระบบ');
+                const name=this.settingForm.test_name.trim(),raw=this.settingForm.days.trim(),days=raw?raw.split(',').map(x=>Number(x.trim())):[];
+                if(!name)throw new Error('กรุณาระบุชื่อรายการตรวจ');
+                if(days.length>8||days.some(n=>!Number.isInteger(n)||n<1||n>365)||new Set(days).size!==days.length)throw new Error('วันติดตามต้องเป็นจำนวนเต็ม 1–365 ไม่ซ้ำกัน ไม่เกิน 8 รอบ');
+                const data={test_name:name,followup_days:days,updated_at:new Date().toISOString()};
+                const r=this.settingForm.id?await this.sb.from('lab_test_settings').update(data).eq('id',this.settingForm.id):await this.sb.from('lab_test_settings').insert({...data,active:true,sort_order:this.settings.length+1});
+                if(r.error)throw r.error;this.settingForm={id:'',test_name:'',days:'3,5'};await this.load();this.notice='บันทึกการตั้งค่าแล้ว';
+            }catch(e){this.errorMessage=e.message||String(e)}
+        },
+        async printDocument(){
+            const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            const rounds=[...new Set(this.followups.map(f=>Number(f.days_after_send)||0))].sort((a,b)=>a-b);
+            const heads=rounds.map(d=>'<th>วันที่ตามผล D'+d+'</th><th>ผล D'+d+'</th>').join('');
+            const rows=this.orders.map(o=>{
+                const fs=this.followups.filter(f=>f.specimen_order_id===o.id);
+                const cells=rounds.map(d=>{const f=fs.find(x=>Number(x.days_after_send)===d);return '<td>'+(f?esc(this.thaiDate(f.due_date)):'-')+'</td><td>'+(f?esc(f.result_value||this.statusLabel(f.result_status)):'-')+(f?.result_details?'<br>'+esc(f.result_details):'')+'</td>'}).join('');
+                return '<tr><td>'+esc(o.test_name)+'</td><td>'+esc(this.thaiDate(o.sent_date))+'</td>'+cells+'</tr>';
+            }).join('');
+            const w=window.open('','_blank');if(!w){this.errorMessage='เบราว์เซอร์ปิดกั้นหน้าต่างพิมพ์ กรุณาอนุญาต Pop-up';return}
+            w.document.write('<!doctype html><html lang="th"><meta charset="utf-8"><title>ตารางการส่งและตามผลตรวจทางห้องปฏิบัติการ</title><style>body{font-family:Sarabun,Tahoma,sans-serif;padding:18px;color:#111}h2{text-align:center;font-size:18px}p{font-size:13px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #333;padding:6px;text-align:center;vertical-align:top}th{background:#eee}@page{size:A4 landscape;margin:12mm}</style><h2>ตารางการส่งและตามผลตรวจทางห้องปฏิบัติการ</h2><p>ชื่อผู้ป่วย '+esc(this.patient?.name)+' · HN '+esc(this.patient?.hn)+' · AN '+esc(this.patient?.an)+'</p><table><thead><tr><th>รายการ</th><th>วันที่ส่ง</th>'+heads+'</tr></thead><tbody>'+rows+'</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></html>');w.document.close();
+        }
+    };
+}
