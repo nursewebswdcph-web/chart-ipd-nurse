@@ -211,12 +211,12 @@
        Preserves Alpine bindings, form controls, handlers and print DOM.
     ========================================================= */
     @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
-    body { font-family: 'IBM Plex Sans Thai','Inter',sans-serif; background:#F8FAFC; color:#1E293B; }
-    input, select, textarea, button { font-family: inherit; }
+    [x-show="viewMode === 'chart'"], [x-show="viewMode === 'chart'"] * { font-family: 'IBM Plex Sans Thai','Inter',sans-serif; }
+    [x-show="viewMode === 'chart'"] { background:#F8FAFC !important; color:#1E293B; }
+    [x-show="viewMode === 'chart'"] input, [x-show="viewMode === 'chart'"] select, [x-show="viewMode === 'chart'"] textarea, [x-show="viewMode === 'chart'"] button { font-family: inherit; }
     input[type="number"], input[type="date"], input[type="time"], input[inputmode="numeric"],
     .tabular-nums, [x-text*="HN"], [x-text*="AN"], [x-text*="Date"], [x-text*="date"],
     [x-text*="Time"], [x-text*="time"], [x-text*="score"], [x-text*="Score"] { font-variant-numeric: tabular-nums lining-nums; }
-    [x-show="viewMode === 'chart'"] { background:#F8FAFC !important; color:#1E293B; }
     [x-show="viewMode === 'chart'"] > header {
         min-height:104px; height:auto; padding:16px 24px; gap:16px; flex-wrap:wrap;
         background:#fff; border-bottom:1px solid #E2E8F0; box-shadow:0 1px 2px rgb(15 23 42 / .04);
