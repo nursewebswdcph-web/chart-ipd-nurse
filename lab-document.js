@@ -1,4 +1,6 @@
 function labDocument(patient, sb) {
+    // Normalize AN because registry payloads may expose it as AN (uppercase).
+    patient = patient ? { ...patient, an: patient.an || patient.AN || patient.An || patient.admission_no || patient.admissionNo || '' } : null;
     // Keep the Supabase client outside Alpine's reactive proxy graph.
     // Proxying the client inside nested x-data can recurse through circular internals.
     const client = sb;
