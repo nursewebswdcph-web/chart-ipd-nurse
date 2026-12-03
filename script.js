@@ -330,6 +330,23 @@ function nurseApp() {
             } catch (error) {
                 console.error('loadDynamicExtraFormsForPatient error:', error);
             }
+            await this.loadLabReminderCount(an);
+        },
+        async loadLabReminderCount(an) {
+            try {
+                if (!an) { this.labPendingCount = 0; return; }
+                const sb = this.getSupabase();
+                const { data: orders, error: orderError } = await sb.from('lab_specimen_orders').select('id').eq('patient_an', String(an));
+                if (orderError) throw orderError;
+                const ids = (orders || []).map(row => row.id);
+                if (!ids.length) { this.labPendingCount = 0; return; }
+                const { data: dueRows, error: followError } = await sb.from('lab_followups').select('id')
+                    .in('specimen_order_id', ids).neq('result_status', 'final').lte('due_date', this.getTodayDateInput());
+                if (followError) throw followError;
+                this.labPendingCount = (dueRows || []).length;
+            } catch (error) {
+                console.error('loadLabReminderCount error:', error);
+            }
         },
 
         dateKeyToLocalDate(dateKey) {
