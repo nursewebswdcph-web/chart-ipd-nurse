@@ -10,7 +10,7 @@ function labDocument(patient, sb) {
         form:{settingId:'',customName:'',sentDate:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]},
         settingForm:{id:'',test_name:'',days:'3,5'},
         resultForm:{status:'pending',value:'',details:'',receivedDate:new Date().toISOString().slice(0,10)},
-        get isHC(){const s=this.settings.find(x=>x.id===this.form.settingId);return !!s&&/^H\/C\s*1$/i.test(s.test_name)},
+        get isHC(){const s=this.settings.find(x=>x.id===this.form.settingId);return !!s&&/^(Hemoculture|PD culture \\(ขวด Hemo\\)|Body fluids culture \\(ขวด Hemo\\))$/i.test(s.test_name)},
         get selectedSetting(){return this.settings.find(x=>x.id===this.form.settingId)},
         get scheduleText(){const s=this.selectedSetting;return s?(s.followup_days||[]).map(n=>'D'+n+' ('+this.thaiDate(this.addDays(this.form.sentDate,n))+')').join(', ')||'ยังไม่ได้กำหนดรอบติดตาม':'-'},
         get pendingCount(){return this.followups.filter(f=>f.result_status!=='final'&&(f.due_date<=this.today())).length},
@@ -62,8 +62,9 @@ function labDocument(patient, sb) {
                 dates=[...new Set(dates)].sort();
                 if(dates.length>8||dates.some(d=>d<this.form.sentDate))throw new Error('ตรวจสอบวันติดตาม ต้องไม่ก่อนวันส่งและไม่เกิน 8 รอบ');
                 if(custom&&dates.length===0)throw new Error('กรุณากำหนดวันติดตามอย่างน้อย 1 รอบ');
-                const isHC=!custom&&/^H\/C\s*1$/i.test(s.test_name);
-                const names=isHC&&Number(this.form.bottles)===2?['H/C 1','H/C 2']:[isHC?'H/C 1':name];
+                const isBottleTest=!custom&&/^(Hemoculture|PD culture \\(ขวด Hemo\\)|Body fluids culture \\(ขวด Hemo\\))$/i.test(s.test_name);
+                const bottleCount=isBottleTest?Number(this.form.bottles):1;
+                const names=bottleCount===2?[name+' 1',name+' 2']:[name];
                 const payload=names.map(n=>{
                     const setting=this.settings.find(x=>x.test_name===n);
                     return {patient_id:this.patient.id||null,patient_an:String(this.patient.an),patient_hn:this.patient.hn||null,patient_name:this.patient.name||null,ward:this.patient.ward||this.patient.dept||null,test_setting_id:custom?null:(setting?.id||s.id),test_name:n,is_custom:custom,sent_date:this.form.sentDate,source:this.form.source,source_detail:this.form.source==='ward'?null:(this.form.sourceDetail||null),notes:this.form.notes||null,followup_due_dates:dates,created_by:this.profile.id,created_by_name:this.profile.full_name||this.profile.username||null};
