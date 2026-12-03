@@ -10,7 +10,7 @@ function labDocument(patient, sb) {
         form:{settingId:'',customName:'',sentDate:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]},
         settingForm:{id:'',test_name:'',days:'3,5'},
         resultForm:{status:'pending',value:'',details:'',receivedDate:new Date().toISOString().slice(0,10)},
-        get isHC(){const s=this.settings.find(x=>x.id===this.form.settingId);return !!s&&/^(Hemoculture|PD culture \\(ขวด Hemo\\)|Body fluids culture \\(ขวด Hemo\\))$/i.test(s.test_name)},
+        get isHC(){const s=this.settings.find(x=>x.id===this.form.settingId);return !!s&&['Hemoculture','PD culture (ขวด Hemo)','Body fluids culture (ขวด Hemo)'].includes(s.test_name)},
         get selectedSetting(){return this.settings.find(x=>x.id===this.form.settingId)},
         get scheduleText(){const s=this.selectedSetting;return s?(s.followup_days||[]).map(n=>'D'+n+' ('+this.thaiDate(this.addDays(this.form.sentDate,n))+')').join(', ')||'ยังไม่ได้กำหนดรอบติดตาม':'-'},
         get pendingCount(){return this.followups.filter(f=>f.result_status!=='final'&&(f.due_date<=this.today())).length},
@@ -62,7 +62,7 @@ function labDocument(patient, sb) {
                 dates=[...new Set(dates)].sort();
                 if(dates.length>8||dates.some(d=>d<this.form.sentDate))throw new Error('ตรวจสอบวันติดตาม ต้องไม่ก่อนวันส่งและไม่เกิน 8 รอบ');
                 if(custom&&dates.length===0)throw new Error('กรุณากำหนดวันติดตามอย่างน้อย 1 รอบ');
-                const isBottleTest=!custom&&/^(Hemoculture|PD culture \\(ขวด Hemo\\)|Body fluids culture \\(ขวด Hemo\\))$/i.test(s.test_name);
+                const isBottleTest=!custom&&['Hemoculture','PD culture (ขวด Hemo)','Body fluids culture (ขวด Hemo)'].includes(s.test_name);
                 const bottleCount=isBottleTest?Number(this.form.bottles):1;
                 const names=bottleCount===2?[name+' 1',name+' 2']:[name];
                 const payload=names.map(n=>{
