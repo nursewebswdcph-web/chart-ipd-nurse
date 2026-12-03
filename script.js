@@ -202,6 +202,7 @@ function nurseApp() {
         isSidebarCollapsed: false, // สถานะการพับ Sidebar
         
         baseActiveForms: [
+            { id: 'lab_tracking', title: '0. ตารางการส่งและตามผลตรวจทางห้องปฏิบัติการ', icon: 'fa-flask-vial', isMain: true },
             { id: 'assess_initial', title: '1. แบบประเมินประวัติและสมรรถนะผู้ป่วยแรกรับ (Adult)', icon: 'fa-clipboard-user', isMain: true },
             { id: 'assess_initial_ped', title: '1. แบบประเมินสภาพผู้ป่วยเด็กแรกรับ (PED)', icon: 'fa-baby', isMain: true },
             
@@ -210,7 +211,7 @@ function nurseApp() {
             
             { id: 'fall_risk', title: '3. แบบประเมินความเสี่ยงพลัดตกหกล้ม Morse / MAAS (Adult)', icon: 'fa-person-falling', isMain: true },
             { id: 'braden_scale', title: '4. แบบบันทึกการป้องกันดูแลแผลกดทับ Braden Scale (Adult)', icon: 'fa-bed', isMain: true },
-            { id: 'lab_tracking', title: '10. ตารางการส่งและตามผลตรวจทางห้องปฏิบัติการ', icon: 'fa-flask-vial', isMain: true },
+            
             
             { id: 'patient_edu', title: '5. แบบบันทึกการให้คำแนะนำ', icon: 'fa-chalkboard-user', isMain: true },
             { id: 'focus_list', title: '6. Focus List', icon: 'fa-list-check', isMain: true },
