@@ -41,7 +41,7 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
     <script src="script.js?v=20261203_lab2" charset="UTF-8"></script>
-    <script src="lab-document.js?v=20261203_lab8" charset="UTF-8"></script>
+    <script src="lab-document.js?v=20261203_lab9" charset="UTF-8"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -4681,26 +4681,61 @@
                         </div>
                         <div x-show="errorMessage" class="p-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-sm" x-text="errorMessage"></div>
                         <div x-show="loading" class="p-8 text-center text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-2"></i>กำลังโหลดข้อมูล Lab...</div>
+                        <div x-show="!loading && currentTab==='follow'" class="space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div class="flex flex-wrap gap-2 text-xs font-bold">
+                                    <span class="px-3 py-2 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">สีเหลือง · ถึงกำหนดตามผล</span>
+                                    <span class="px-3 py-2 rounded-lg bg-rose-100 text-rose-900 border border-rose-300">สีแดง · เกินกำหนด</span>
+                                    <span class="px-3 py-2 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300">สีเขียว · ผลสมบูรณ์</span>
+                                </div>
+                                <button @click="currentTab='send'" class="px-5 py-3 bg-cyan-700 hover:bg-cyan-800 text-white rounded-xl font-black"><i class="fa-solid fa-plus mr-2"></i>เพิ่มรายการ</button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl"><div class="text-xs text-amber-700">ถึงกำหนด / เกินกำหนด</div><div class="text-2xl font-black" x-text="pendingCount"></div></div>
+                                <div class="bg-rose-50 border border-rose-200 p-3 rounded-xl"><div class="text-xs text-rose-700">เกินกำหนด</div><div class="text-2xl font-black" x-text="lateCount"></div></div>
+                                <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl"><div class="text-xs text-emerald-700">ผลสมบูรณ์</div><div class="text-2xl font-black" x-text="finalCount"></div></div>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
+                                <table class="w-full min-w-[850px] border-collapse text-sm">
+                                    <thead class="bg-slate-100 text-slate-700">
+                                        <tr><th class="p-3 border border-slate-300 text-left" rowspan="2">รายการ</th><th class="p-3 border border-slate-300" rowspan="2">วันที่ส่ง</th>
+                                            <template x-for="d in [...new Set([3,5,...followups.map(f=>Number(f.days_after_send)||0)])].sort((a,b)=>a-b)" :key="'head'+d"><th class="p-3 border border-slate-300" colspan="2" x-text="'ติดตาม D'+d"></th></template>
+                                        </tr>
+                                        <tr><template x-for="d in [...new Set([3,5,...followups.map(f=>Number(f.days_after_send)||0)])].sort((a,b)=>a-b)" :key="'sub'+d"><th class="p-2 border border-slate-300">วันที่ตามผล</th><th class="p-2 border border-slate-300">ผลตรวจ</th></template></tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="o in orders" :key="o.id">
+                                            <tr>
+                                                <td class="p-3 border border-slate-300 font-bold text-left align-top"><span x-text="o.test_name"></span><div class="text-xs text-slate-500 font-normal mt-1" x-text="sourceLabel(o)"></div></td>
+                                                <td class="p-3 border border-slate-300 text-center align-top whitespace-nowrap" x-text="thaiDate(o.sent_date)"></td>
+                                                <template x-for="d in [...new Set([3,5,...followups.map(f=>Number(f.days_after_send)||0)])].sort((a,b)=>a-b)" :key="o.id+'-'+d">
+                                                    <template x-if="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)">
+                                                        <td class="p-3 border text-center align-top" :class="followupClass(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))">
+                                                            <div class="font-bold whitespace-nowrap" x-text="thaiDate(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).due_date)"></div>
+                                                            <div class="text-xs mt-1" x-text="followupLabel(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))"></div>
+                                                            <button @click="editResult(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))" class="mt-2 text-xs underline font-bold">บันทึก / แก้ผล</button>
+                                                        </td>
+                                                        <td class="p-3 border text-left align-top whitespace-pre-wrap" :class="followupClass(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))"><span x-text="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).result_value||'ยังไม่มีผล'"></span><p class="text-xs mt-1" x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).result_details" x-text="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).result_details"></p></td>
+                                                    </template>
+                                                    <template x-if="!followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)"><td class="p-3 border border-slate-200 text-center text-slate-300" colspan="2">-</td></template>
+                                                </template>
+                                            </tr>
+                                        </template>
+                                        <tr x-show="orders.length===0"><td class="p-8 text-center text-slate-400" colspan="12">ยังไม่มีรายการส่งตรวจ กด “เพิ่มรายการ” เพื่อเริ่มบันทึก</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                         <div x-show="!loading && currentTab==='send'" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-                            <h3 class="font-black text-slate-800">บันทึกการส่งตรวจครั้งใหม่</h3>
+                            <div class="flex items-center justify-between gap-3"><h3 class="font-black text-slate-800">บันทึกการส่งตรวจครั้งใหม่</h3><button @click="currentTab='follow'" class="px-3 py-2 bg-slate-100 rounded-lg text-sm font-bold">กลับตารางติดตามผล</button></div>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <label class="text-sm font-bold text-slate-600">รายการตรวจ<select x-model="form.settingId" @change="onTestChange()" class="mt-1 w-full rounded-xl border-slate-300">
                                     <option value="">เลือกรายการตรวจ</option>
-                                    <optgroup label="ตามผล 2 รอบ · Day 3 และ Day 5">
-                                        <template x-for="s in settings.filter(x=>x.active && x.followup_days?.includes(5) && !x.test_name.endsWith(' 1') && !x.test_name.endsWith(' 2'))" :key="s.id"><option :value="s.id" x-text="s.test_name"></option></template>
-                                    </optgroup>
-                                    <optgroup label="ตามผล 1 รอบ · Day 3">
-                                        <template x-for="s in settings.filter(x=>x.active && !x.followup_days?.includes(5) && !/^(Body Fluid|Pus|Catheter) — /.test(x.test_name))" :key="s.id"><option :value="s.id" x-text="s.test_name"></option></template>
-                                    </optgroup>
-                                    <optgroup label="Body Fluid">
-                                        <template x-for="s in settings.filter(x=>x.active && x.test_name.startsWith('Body Fluid — '))" :key="s.id"><option :value="s.id" x-text="s.test_name.replace('Body Fluid — ','')"></option></template>
-                                    </optgroup>
-                                    <optgroup label="Pus">
-                                        <template x-for="s in settings.filter(x=>x.active && x.test_name.startsWith('Pus — '))" :key="s.id"><option :value="s.id" x-text="s.test_name.replace('Pus — ','')"></option></template>
-                                    </optgroup>
-                                    <optgroup label="Catheter">
-                                        <template x-for="s in settings.filter(x=>x.active && x.test_name.startsWith('Catheter — '))" :key="s.id"><option :value="s.id" x-text="s.test_name.replace('Catheter — ','')"></option></template>
-                                    </optgroup>
+                                    <optgroup label="ตามผล 2 รอบ · Day 3 และ Day 5"><template x-for="s in settings.filter(x=>x.active && x.followup_days?.includes(5) && !x.test_name.endsWith(' 1') && !x.test_name.endsWith(' 2'))" :key="s.id"><option :value="s.id" x-text="s.test_name"></option></template></optgroup>
+                                    <optgroup label="ตามผล 1 รอบ · Day 3"><template x-for="s in settings.filter(x=>x.active && !x.followup_days?.includes(5) && !/^(Body Fluid|Pus|Catheter) — /.test(x.test_name))" :key="s.id"><option :value="s.id" x-text="s.test_name"></option></template></optgroup>
+                                    <optgroup label="Body Fluid"><template x-for="s in settings.filter(x=>x.active && x.test_name.startsWith('Body Fluid — '))" :key="s.id"><option :value="s.id" x-text="s.test_name.replace('Body Fluid — ','')"></option></template></optgroup>
+                                    <optgroup label="Pus"><template x-for="s in settings.filter(x=>x.active && x.test_name.startsWith('Pus — '))" :key="s.id"><option :value="s.id" x-text="s.test_name.replace('Pus — ','')"></option></template></optgroup>
+                                    <optgroup label="Catheter"><template x-for="s in settings.filter(x=>x.active && x.test_name.startsWith('Catheter — '))" :key="s.id"><option :value="s.id" x-text="s.test_name.replace('Catheter — ','')"></option></template></optgroup>
                                     <option value="custom">อื่น ๆ / ระบุเอง</option>
                                 </select></label>
                                 <label x-show="form.settingId==='custom'" class="text-sm font-bold text-slate-600">ชื่อรายการตรวจ<input x-model="form.customName" class="mt-1 w-full rounded-xl border-slate-300" placeholder="ระบุชื่อการตรวจ"></label>
@@ -4713,11 +4748,6 @@
                             <div x-show="form.settingId==='custom'" class="rounded-xl bg-slate-50 border p-3 space-y-2"><div class="font-bold text-sm">กำหนดวันติดตามเอง (นับวันส่งเป็น D0)</div><template x-for="(d,i) in form.customDates" :key="i"><div class="flex gap-2"><label class="text-xs text-slate-500 flex-1">วันที่ติดตาม<input type="date" x-model="form.customDates[i]" class="mt-1 w-full rounded-lg border-slate-300"></label><button @click="form.customDates.splice(i,1)" type="button" class="text-rose-600 px-3">ลบ</button></div></template><button @click="form.customDates.push('')" type="button" class="text-cyan-700 text-sm font-bold">+ เพิ่มรอบติดตาม</button></div>
                             <label class="block text-sm font-bold text-slate-600">หมายเหตุ<textarea x-model="form.notes" rows="2" class="mt-1 w-full rounded-xl border-slate-300"></textarea></label>
                             <div class="flex justify-end"><button @click="saveOrder()" :disabled="saving" class="px-6 py-3 bg-cyan-700 hover:bg-cyan-800 disabled:opacity-50 text-white rounded-xl font-black"><i class="fa-solid fa-floppy-disk mr-2"></i><span x-text="saving?'กำลังบันทึก...':'บันทึกการส่งตรวจ'"></span></button></div>
-                        </div>
-                        <div x-show="!loading && currentTab==='follow'" class="space-y-3">
-                            <div class="grid grid-cols-3 gap-3"><div class="bg-amber-50 border border-amber-200 p-3 rounded-xl"><div class="text-xs text-amber-700">ถึงกำหนด / เกินกำหนด</div><div class="text-2xl font-black" x-text="pendingCount"></div></div><div class="bg-rose-50 border border-rose-200 p-3 rounded-xl"><div class="text-xs text-rose-700">เกินกำหนด</div><div class="text-2xl font-black" x-text="lateCount"></div></div><div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl"><div class="text-xs text-emerald-700">ผลสมบูรณ์</div><div class="text-2xl font-black" x-text="finalCount"></div></div></div>
-                            <template x-for="f in followups.filter(x=>x.result_status!=='final').sort((a,b)=>a.due_date.localeCompare(b.due_date))" :key="f.id"><article class="bg-white border rounded-2xl p-4 flex flex-col md:flex-row md:items-start justify-between gap-3"><div><div class="flex flex-wrap gap-2 items-center"><b x-text="orderName(f.specimen_order_id)"></b><span class="text-xs px-2 py-1 rounded-full" :class="f.result_status==='preliminary'?'bg-blue-100 text-blue-800':isLate(f)?'bg-rose-100 text-rose-800':isDue(f)?'bg-amber-100 text-amber-800':'bg-slate-100 text-slate-600'" x-text="f.result_status==='preliminary'?'ผลเบื้องต้น · ยังติดตาม':isLate(f)?'เกินกำหนด':isDue(f)?'ถึงกำหนดวันนี้':'รอติดตาม'"></span></div><p class="text-sm text-slate-600 mt-1" x-text="patient?.name + ' · รอบ D' + f.days_after_send + ' · กำหนด ' + thaiDate(f.due_date)"></p><p x-show="f.result_value" class="text-sm mt-2"><b>ผล:</b> <span x-text="f.result_value"></span></p><p x-show="f.result_details" class="text-xs text-slate-500" x-text="f.result_details"></p></div><button @click="editResult(f)" class="px-4 py-2 bg-cyan-700 text-white rounded-xl text-sm font-bold">บันทึก / เพิ่มเติมผล</button></article></template>
-                            <div x-show="followups.filter(x=>x.result_status!=='final').length===0" class="bg-white border rounded-xl p-8 text-center text-emerald-700">ไม่มีรายการติดตามที่ยังเปิดอยู่</div>
                         </div>
                         <div x-show="!loading && currentTab==='history'" class="space-y-3">
                             <template x-for="o in orders" :key="o.id"><article class="bg-white border rounded-2xl p-4"><div class="flex justify-between gap-2"><b x-text="o.test_name"></b><span class="text-xs text-slate-500" x-text="'ส่ง ' + thaiDate(o.sent_date)"></span></div><p class="text-xs text-slate-500 mt-1" x-text="sourceLabel(o) + (o.notes?' · '+o.notes:'')"></p><div class="grid md:grid-cols-2 gap-2 mt-3"><template x-for="f in followups.filter(x=>x.specimen_order_id===o.id).sort((a,b)=>a.round_no-b.round_no)" :key="f.id"><div class="bg-slate-50 rounded-xl p-3 text-sm"><div class="font-bold" x-text="'D'+f.days_after_send+' · '+thaiDate(f.due_date)"></div><div class="text-xs mt-1" :class="f.result_status==='final'?'text-emerald-700':f.result_status==='preliminary'?'text-blue-700':'text-amber-700'" x-text="statusLabel(f.result_status)"></div><p class="mt-2 whitespace-pre-wrap" x-text="f.result_value||'ยังไม่มีผล'"></p><p class="text-xs text-slate-500 whitespace-pre-wrap" x-text="f.result_details||''"></p><button @click="editResult(f)" class="mt-2 text-cyan-700 text-xs font-bold">แก้ไข / เพิ่มผล</button><button @click="showAudit(f)" class="mt-2 ml-3 text-indigo-700 text-xs font-bold">ประวัติการแก้ไข</button><div x-show="auditId===f.id" class="mt-2 text-xs border-t pt-2 space-y-2"><template x-for="a in auditRows" :key="a.id"><div><b x-text="a.action"></b> · <span x-text="a.changed_by_name||'-'"></span><p x-text="thaiDateTime(a.changed_at)"></p><p x-text="'เดิม: '+(a.old_data?.result_value||'-')+' → ใหม่: '+(a.new_data?.result_value||'-')"></p></div></template></div></div></template></div></article></template>
