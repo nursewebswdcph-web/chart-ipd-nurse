@@ -41,7 +41,7 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
     <script src="script.js?v=20261203_lab2" charset="UTF-8"></script>
-    <script src="lab-document.js?v=20261203_lab9" charset="UTF-8"></script>
+    <script src="lab-document.js?v=20261203_lab10" charset="UTF-8"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -4707,8 +4707,12 @@
                                         </tr>
                                         <tr>
                                             <template x-for="d in [...new Set([3,5,...followups.map(f=>Number(f.days_after_send)||0)])].sort((a,b)=>a-b)" :key="'labels-'+d">
-                                                <th class="p-2 border border-slate-300 text-center">วันที่ตามผล</th>
-                                                <th class="p-2 border border-slate-300 text-center">ผลตรวจ</th>
+                                                <th class="p-0 border border-slate-300 text-center" colspan="2">
+                                                    <div class="grid grid-cols-2">
+                                                        <span class="p-2 border-r border-slate-300">วันที่ตามผล</span>
+                                                        <span class="p-2">ผลตรวจ</span>
+                                                    </div>
+                                                </th>
                                             </template>
                                         </tr>
                                     </thead>
@@ -4721,23 +4725,27 @@
                                                 </td>
                                                 <td class="p-3 border border-slate-300 text-center align-top whitespace-nowrap" x-text="thaiDate(o.sent_date)"></td>
                                                 <template x-for="d in [...new Set([3,5,...followups.map(f=>Number(f.days_after_send)||0)])].sort((a,b)=>a-b)" :key="o.id+'-round-'+d">
-                                                    <td class="p-3 border text-center align-top"
-                                                        :class="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) ? followupClass(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)) : 'border-slate-200 bg-white text-slate-300'">
-                                                        <div class="font-bold whitespace-nowrap"
-                                                            x-text="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) ? thaiDate(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).due_date) : '-'"></div>
-                                                        <div class="text-xs mt-1"
-                                                            x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)"
-                                                            x-text="followupLabel(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))"></div>
-                                                        <button x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)"
-                                                            @click="editResult(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))"
-                                                            class="mt-2 text-xs underline font-bold">บันทึก / แก้ผล</button>
-                                                    </td>
-                                                    <td class="p-3 border text-left align-top whitespace-pre-wrap"
-                                                        :class="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) ? followupClass(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)) : 'border-slate-200 bg-white text-slate-300'">
-                                                        <span x-text="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) ? (followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).result_value || 'ยังไม่มีผล') : '-'"></span>
-                                                        <p class="text-xs mt-1"
-                                                            x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) && followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).result_details"
-                                                            x-text="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)?.result_details || ''"></p>
+                                                    <td class="p-0 border border-slate-300 align-top" colspan="2">
+                                                        <div class="grid grid-cols-2 h-full min-h-[100px]">
+                                                            <div class="p-3 text-center border-r border-slate-200"
+                                                                :class="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) ? followupClass(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)) : 'bg-white text-slate-300'">
+                                                                <div class="font-bold whitespace-nowrap"
+                                                                    x-text="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) ? thaiDate(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).due_date) : '-'"></div>
+                                                                <div class="text-xs mt-1"
+                                                                    x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)"
+                                                                    x-text="followupLabel(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))"></div>
+                                                                <button x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)"
+                                                                    @click="editResult(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))"
+                                                                    class="mt-2 text-xs underline font-bold">บันทึก / แก้ผล</button>
+                                                            </div>
+                                                            <div class="p-3 text-left whitespace-pre-wrap"
+                                                                :class="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) ? followupClass(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)) : 'bg-white text-slate-300'">
+                                                                <span x-text="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) ? (followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).result_value || 'ยังไม่มีผล') : '-'"></span>
+                                                                <p class="text-xs mt-1"
+                                                                    x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) && followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).result_details"
+                                                                    x-text="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)?.result_details || ''"></p>
+                                                            </div>
+                                                        </div>
                                                     </td>
                                                 </template>
                                             </tr>
