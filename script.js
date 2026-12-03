@@ -197,6 +197,7 @@ function nurseApp() {
         nutritionForm: { evaluations: [] },
         showNurseListForDischarge: false,
         showAddDocumentDropdown: false,
+        labPendingCount: 0,
         
         isSidebarCollapsed: false, // สถานะการพับ Sidebar
         
@@ -209,6 +210,7 @@ function nurseApp() {
             
             { id: 'fall_risk', title: '3. แบบประเมินความเสี่ยงพลัดตกหกล้ม Morse / MAAS (Adult)', icon: 'fa-person-falling', isMain: true },
             { id: 'braden_scale', title: '4. แบบบันทึกการป้องกันดูแลแผลกดทับ Braden Scale (Adult)', icon: 'fa-bed', isMain: true },
+            { id: 'lab_tracking', title: '9. ตารางการส่งและตามผลตรวจทางห้องปฏิบัติการ', icon: 'fa-flask-vial', isMain: true },
             
             { id: 'patient_edu', title: '5. แบบบันทึกการให้คำแนะนำ', icon: 'fa-chalkboard-user', isMain: true },
             { id: 'focus_list', title: '6. Focus List', icon: 'fa-list-check', isMain: true },
@@ -3846,7 +3848,8 @@ function nurseApp() {
             // ป้องกันการกดซ้ำที่ฟอร์มเดิม
             if (this.currentForm?.id === form.id) return;
             this.currentForm = form;
-            this.currentPageIndex = 0; // กลับไปหน้า 1 ของตารางเสมอเมื่อสลับฟอร์ม
+            this.currentPageIndex = 0;
+            if (form.id === 'lab_tracking') this.$nextTick(() => window.dispatchEvent(new CustomEvent('lab-document-opened'))); // กลับไปหน้า 1 ของตารางเสมอเมื่อสลับฟอร์ม
 
             const currentAN = this.selectedPatient?.an;
             const resourceMap = {
