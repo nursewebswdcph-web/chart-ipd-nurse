@@ -22,7 +22,7 @@ function labDocument(patient, sb) {
                 window.dispatchEvent(new CustomEvent('lab-count-updated',{detail:{count:this.pendingCount}}));
             }catch(e){this.errorMessage=e.message||String(e)}finally{this.loading=false}
         },
-        today(){return new Date().toISOString().slice(0,10)},
+        today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},
         addDays(date,days){const a=String(date).split('-').map(Number),d=new Date(a[0],a[1]-1,a[2],12);d.setDate(d.getDate()+Number(days));return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')},
         thaiDate(v){if(!v)return '-';const a=String(v).slice(0,10).split('-');return Number(a[2])+'/'+Number(a[1])+'/'+(Number(a[0])+543)},
         thaiDateTime(v){return v?new Date(v).toLocaleString('th-TH'):'-'},
