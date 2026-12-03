@@ -88,7 +88,7 @@ function labDocument(patient, sb) {
                 if(!this.isAdmin)throw new Error('เฉพาะผู้ดูแลระบบ');
                 const name=this.settingForm.test_name.trim(),raw=this.settingForm.days.trim(),days=raw?raw.split(',').map(x=>Number(x.trim())):[];
                 if(!name)throw new Error('กรุณาระบุชื่อรายการตรวจ');
-                if(days.length>8||days.some(n=>!Number.isInteger(n)||n<1||n>365)||new Set(days).size!==days.length)throw new Error('วันติดตามต้องเป็นจำนวนเต็ม 1–365 ไม่ซ้ำกัน ไม่เกิน 8 รอบ');
+                if(days.length<1||days.length>8||days.some(n=>!Number.isInteger(n)||n<1||n>365)||new Set(days).size!==days.length)throw new Error('กรุณากำหนดวันติดตามอย่างน้อย 1 รอบ เป็นจำนวนเต็ม 1–365 ไม่ซ้ำกัน และไม่เกิน 8 รอบ');
                 const data={test_name:name,followup_days:days,updated_at:new Date().toISOString()};
                 const r=this.settingForm.id?await this.sb.from('lab_test_settings').update(data).eq('id',this.settingForm.id):await this.sb.from('lab_test_settings').insert({...data,active:true,sort_order:this.settings.length+1});
                 if(r.error)throw r.error;this.settingForm={id:'',test_name:'',days:'3,5'};await this.load();this.notice='บันทึกการตั้งค่าแล้ว';
@@ -96,7 +96,7 @@ function labDocument(patient, sb) {
         },
         async printDocument(){
             const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-            const rounds=[...new Set(this.followups.map(f=>Number(f.days_after_send)||0))].sort((a,b)=>a-b);
+            const rounds=[...new Set([3,5,...this.followups.map(f=>Number(f.days_after_send)||0)])].sort((a,b)=>a-b);
             const heads=rounds.map(d=>'<th>วันที่ตามผล D'+d+'</th><th>ผล D'+d+'</th>').join('');
             const rows=this.orders.map(o=>{
                 const fs=this.followups.filter(f=>f.specimen_order_id===o.id);
