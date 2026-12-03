@@ -1,6 +1,9 @@
 function labDocument(patient, sb) {
+    // Keep the Supabase client outside Alpine's reactive proxy graph.
+    // Proxying the client inside nested x-data can recurse through circular internals.
+    const client = sb;
     return {
-        patient, sb, profile:null, isAdmin:false, loading:true, saving:false, errorMessage:'', notice:'',
+        patient, profile:null, isAdmin:false, loading:true, saving:false, errorMessage:'', notice:'',
         currentTab:'send', settings:[], orders:[], followups:[], auditRows:[], auditId:null, editingFollow:null,
         form:{settingId:'',customName:'',sentDate:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]},
         settingForm:{id:'',test_name:'',days:'3,5'},
@@ -13,9 +16,9 @@ function labDocument(patient, sb) {
         get finalCount(){return this.followups.filter(f=>f.result_status==='final').length},
         async init(){
             try{
-                const {data:{session}}=await this.sb.auth.getSession();
+                const {data:{session}}=await client.auth.getSession();
                 if(!session)throw new Error('ไม่พบเซสชันเข้าสู่ระบบ กรุณาออกและเข้าสู่ระบบใหม่');
-                const {data:p,error:pe}=await this.sb.from('profiles').select('id,full_name,username,role,status').eq('id',session.user.id).single();
+                const {data:p,error:pe}=await client.from('profiles').select('id,full_name,username,role,status').eq('id',session.user.id).single();
                 if(pe||!p||p.status!=='active')throw new Error('ไม่สามารถตรวจสอบสิทธิ์ผู้ใช้งานได้');
                 this.profile=p;this.isAdmin=p.role==='admin';
                 await this.load();
@@ -28,13 +31,13 @@ function labDocument(patient, sb) {
         thaiDateTime(v){return v?new Date(v).toLocaleString('th-TH'):'-'},
         async load(){
             const [s,o]=await Promise.all([
-                this.sb.from('lab_test_settings').select('*').order('sort_order').order('test_name'),
-                this.sb.from('lab_specimen_orders').select('*').eq('patient_an',String(this.patient?.an||'')).order('sent_date',{ascending:false}).order('created_at',{ascending:false})
+                client.from('lab_test_settings').select('*').order('sort_order').order('test_name'),
+                client.from('lab_specimen_orders').select('*').eq('patient_an',String(this.patient?.an||'')).order('sent_date',{ascending:false}).order('created_at',{ascending:false})
             ]);
             if(s.error)throw s.error;if(o.error)throw o.error;
             this.settings=s.data||[];this.orders=o.data||[];
             const ids=this.orders.map(x=>x.id);
-            if(ids.length){const f=await this.sb.from('lab_followups').select('*').in('specimen_order_id',ids).order('due_date');if(f.error)throw f.error;this.followups=f.data||[]}else this.followups=[];
+            if(ids.length){const f=await client.from('lab_followups').select('*').in('specimen_order_id',ids).order('due_date');if(f.error)throw f.error;this.followups=f.data||[]}else this.followups=[];
             window.dispatchEvent(new CustomEvent('lab-count-updated',{detail:{count:this.pendingCount}}));
         },
         onTestChange(){this.form.bottles=1;this.form.customDates=[];this.refreshSchedule()},
@@ -63,7 +66,7 @@ function labDocument(patient, sb) {
                     const setting=this.settings.find(x=>x.test_name===n);
                     return {patient_id:this.patient.id||null,patient_an:String(this.patient.an),patient_hn:this.patient.hn||null,patient_name:this.patient.name||null,ward:this.patient.ward||this.patient.dept||null,test_setting_id:custom?null:(setting?.id||s.id),test_name:n,is_custom:custom,sent_date:this.form.sentDate,source:this.form.source,source_detail:this.form.source==='ward'?null:(this.form.sourceDetail||null),notes:this.form.notes||null,followup_due_dates:dates,created_by:this.profile.id,created_by_name:this.profile.full_name||this.profile.username||null};
                 });
-                const {error}=await this.sb.from('lab_specimen_orders').insert(payload);if(error)throw error;
+                const {error}=await client.from('lab_specimen_orders').insert(payload);if(error)throw error;
                 this.form={settingId:'',customName:'',sentDate:this.today(),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]};
                 await this.load();this.currentTab='follow';this.notice='บันทึกการส่งตรวจเรียบร้อย'+(names.length===2?' (สร้าง H/C 1 และ H/C 2 แล้ว)':'');
             }catch(e){this.errorMessage=e.message||String(e)}finally{this.saving=false}
@@ -74,12 +77,12 @@ function labDocument(patient, sb) {
                 const f=this.editingFollow;if(!f)throw new Error('ไม่พบรอบติดตาม');
                 if(this.resultForm.status!=='pending'&&!this.resultForm.value.trim())throw new Error('กรุณาบันทึกผลตรวจ');
                 const now=new Date().toISOString(),status=this.resultForm.status;
-                const {error}=await this.sb.from('lab_followups').update({result_status:status,result_value:this.resultForm.value.trim()||null,result_details:this.resultForm.details.trim()||null,received_date:this.resultForm.receivedDate||null,updated_by:this.profile.id,updated_by_name:this.profile.full_name||this.profile.username||null,updated_at:now,resolved_at:status==='final'?now:null}).eq('id',f.id);
+                const {error}=await client.from('lab_followups').update({result_status:status,result_value:this.resultForm.value.trim()||null,result_details:this.resultForm.details.trim()||null,received_date:this.resultForm.receivedDate||null,updated_by:this.profile.id,updated_by_name:this.profile.full_name||this.profile.username||null,updated_at:now,resolved_at:status==='final'?now:null}).eq('id',f.id);
                 if(error)throw error;this.editingFollow=null;await this.load();this.notice=status==='final'?'บันทึกผลสมบูรณ์ ปิดการแจ้งเตือนเฉพาะรอบนี้แล้ว':'บันทึกผลแล้ว ระบบยังแจ้งเตือนจนกว่าจะบันทึกผลสมบูรณ์';
             }catch(e){this.errorMessage=e.message||String(e)}
         },
         async showAudit(f){
-            this.auditId=f.id;const {data,error}=await this.sb.from('lab_result_audit').select('id,action,old_data,new_data,changed_by_name,changed_at').eq('record_id',f.id).order('changed_at',{ascending:false});
+            this.auditId=f.id;const {data,error}=await client.from('lab_result_audit').select('id,action,old_data,new_data,changed_by_name,changed_at').eq('record_id',f.id).order('changed_at',{ascending:false});
             if(error){this.errorMessage=error.message;return}this.auditRows=data||[];
         },
         editSetting(s){this.settingForm={id:s.id,test_name:s.test_name,days:(s.followup_days||[]).join(',')}},
@@ -90,7 +93,7 @@ function labDocument(patient, sb) {
                 if(!name)throw new Error('กรุณาระบุชื่อรายการตรวจ');
                 if(days.length<1||days.length>8||days.some(n=>!Number.isInteger(n)||n<1||n>365)||new Set(days).size!==days.length)throw new Error('กรุณากำหนดวันติดตามอย่างน้อย 1 รอบ เป็นจำนวนเต็ม 1–365 ไม่ซ้ำกัน และไม่เกิน 8 รอบ');
                 const data={test_name:name,followup_days:days,updated_at:new Date().toISOString()};
-                const r=this.settingForm.id?await this.sb.from('lab_test_settings').update(data).eq('id',this.settingForm.id):await this.sb.from('lab_test_settings').insert({...data,active:true,sort_order:this.settings.length+1});
+                const r=this.settingForm.id?await client.from('lab_test_settings').update(data).eq('id',this.settingForm.id):await client.from('lab_test_settings').insert({...data,active:true,sort_order:this.settings.length+1});
                 if(r.error)throw r.error;this.settingForm={id:'',test_name:'',days:'3,5'};await this.load();this.notice='บันทึกการตั้งค่าแล้ว';
             }catch(e){this.errorMessage=e.message||String(e)}
         },
