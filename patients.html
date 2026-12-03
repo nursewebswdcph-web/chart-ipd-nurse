@@ -41,7 +41,7 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
     <script src="script.js?v=20261203_lab2" charset="UTF-8"></script>
-    <script src="lab-document.js?v=20261203_lab5" charset="UTF-8"></script>
+    <script src="lab-document.js?v=20261203_lab6" charset="UTF-8"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -217,6 +217,22 @@
         }
     }
 
+</style>
+<style>
+/* Lab form: larger, clearer controls without changing printable documents */
+.lab-ui label { display:block; font-size:15px !important; line-height:1.5; color:#334155; }
+.lab-ui input:not([type=checkbox]), .lab-ui select, .lab-ui textarea {
+  width:100%; min-height:48px; padding:11px 14px; border:1px solid #cbd5e1;
+  border-radius:12px; background:#fff; color:#0f172a; font-size:16px; line-height:1.4;
+  box-shadow:0 1px 2px rgba(15,23,42,.04); transition:border-color .15s,box-shadow .15s;
+}
+.lab-ui textarea { min-height:88px; resize:vertical; }
+.lab-ui input:focus, .lab-ui select:focus, .lab-ui textarea:focus {
+  outline:none; border-color:#0891b2; box-shadow:0 0 0 3px rgba(8,145,178,.16);
+}
+.lab-ui button { min-height:42px; font-size:14px; }
+.lab-ui optgroup { font-weight:700; color:#0e7490; }
+@media(max-width:640px){ .lab-ui input:not([type=checkbox]),.lab-ui select,.lab-ui textarea{font-size:16px;min-height:50px} }
 </style>
 </head>
 <body x-data="nurseApp()" x-init="initPatientsPage()" class="antialiased">
@@ -4658,7 +4674,7 @@
                     </div>
                 </template>
                 <div x-show="currentForm?.id === 'lab_tracking'" x-cloak>
-                    <section x-data="labDocument({...selectedPatient, an:selectedPatient?.an || selectedPatient?.AN || selectedPatient?.An}, getSupabase())" x-init="init()" class="space-y-4 pb-10">
+                    <section x-data="labDocument({...selectedPatient, an:selectedPatient?.an || selectedPatient?.AN || selectedPatient?.An}, getSupabase())" x-init="init()" class="lab-ui space-y-4 pb-10">
                         <div class="bg-white p-4 rounded-2xl shadow-sm border border-cyan-200 flex flex-col md:flex-row md:items-center justify-between gap-3 sticky top-0 z-30">
                             <div><h2 class="text-xl font-black text-cyan-800"><i class="fa-solid fa-flask-vial mr-2"></i>ตารางการส่งและตามผลตรวจทางห้องปฏิบัติการ</h2><p class="text-xs text-slate-500 mt-1" x-text="patient?.name + ' · HN ' + (patient?.hn || '-') + ' · AN ' + (patient?.an || '-')"></p></div>
                             <div class="flex flex-wrap gap-2"><button @click="currentTab='send'" class="px-3 py-2 rounded-xl text-sm font-bold" :class="currentTab==='send'?'bg-cyan-700 text-white':'bg-slate-100 text-slate-600'">ส่งตรวจ</button><button @click="currentTab='follow'" class="px-3 py-2 rounded-xl text-sm font-bold relative" :class="currentTab==='follow'?'bg-cyan-700 text-white':'bg-slate-100 text-slate-600'">ติดตามผล <span x-show="pendingCount>0" x-text="pendingCount" class="ml-1 bg-rose-500 text-white rounded-full px-2 py-0.5 text-xs"></span></button><button @click="currentTab='history'" class="px-3 py-2 rounded-xl text-sm font-bold" :class="currentTab==='history'?'bg-cyan-700 text-white':'bg-slate-100 text-slate-600'">ประวัติ</button><button x-show="isAdmin" @click="currentTab='settings'" class="px-3 py-2 rounded-xl text-sm font-bold" :class="currentTab==='settings'?'bg-cyan-700 text-white':'bg-slate-100 text-slate-600'">ตั้งค่า</button><button @click="printDocument()" class="px-3 py-2 rounded-xl bg-slate-800 text-white text-sm font-bold"><i class="fa-solid fa-print mr-1"></i>พิมพ์</button></div>
@@ -4668,7 +4684,25 @@
                         <div x-show="!loading && currentTab==='send'" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
                             <h3 class="font-black text-slate-800">บันทึกการส่งตรวจครั้งใหม่</h3>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                <label class="text-sm font-bold text-slate-600">รายการตรวจ<select x-model="form.settingId" @change="onTestChange()" class="mt-1 w-full rounded-xl border-slate-300"><option value="">เลือกรายการตรวจ</option><template x-for="s in settings.filter(x=>x.active && x.test_name!=='H/C 2')" :key="s.id"><option :value="s.id" x-text="s.test_name"></option></template><option value="custom">อื่น ๆ / ระบุเอง</option></select></label>
+                                <label class="text-sm font-bold text-slate-600">รายการตรวจ<select x-model="form.settingId" @change="onTestChange()" class="mt-1 w-full rounded-xl border-slate-300">
+                                    <option value="">เลือกรายการตรวจ</option>
+                                    <optgroup label="ตามผล 2 รอบ · Day 3 และ Day 5">
+                                        <template x-for="s in settings.filter(x=>x.active && x.followup_days?.includes(5) && !x.test_name.endsWith(' 1') && !x.test_name.endsWith(' 2'))" :key="s.id"><option :value="s.id" x-text="s.test_name"></option></template>
+                                    </optgroup>
+                                    <optgroup label="ตามผล 1 รอบ · Day 3">
+                                        <template x-for="s in settings.filter(x=>x.active && !x.followup_days?.includes(5) && !/^(Body Fluid|Pus|Catheter) — /.test(x.test_name))" :key="s.id"><option :value="s.id" x-text="s.test_name"></option></template>
+                                    </optgroup>
+                                    <optgroup label="Body Fluid">
+                                        <template x-for="s in settings.filter(x=>x.active && x.test_name.startsWith('Body Fluid — '))" :key="s.id"><option :value="s.id" x-text="s.test_name.replace('Body Fluid — ','')"></option></template>
+                                    </optgroup>
+                                    <optgroup label="Pus">
+                                        <template x-for="s in settings.filter(x=>x.active && x.test_name.startsWith('Pus — '))" :key="s.id"><option :value="s.id" x-text="s.test_name.replace('Pus — ','')"></option></template>
+                                    </optgroup>
+                                    <optgroup label="Catheter">
+                                        <template x-for="s in settings.filter(x=>x.active && x.test_name.startsWith('Catheter — '))" :key="s.id"><option :value="s.id" x-text="s.test_name.replace('Catheter — ','')"></option></template>
+                                    </optgroup>
+                                    <option value="custom">อื่น ๆ / ระบุเอง</option>
+                                </select></label>
                                 <label x-show="form.settingId==='custom'" class="text-sm font-bold text-slate-600">ชื่อรายการตรวจ<input x-model="form.customName" class="mt-1 w-full rounded-xl border-slate-300" placeholder="ระบุชื่อการตรวจ"></label>
                                 <label class="text-sm font-bold text-slate-600">วันที่ส่งตรวจ<input type="date" x-model="form.sentDate" @change="refreshSchedule()" class="mt-1 w-full rounded-xl border-slate-300"></label>
                                 <label class="text-sm font-bold text-slate-600">แหล่งที่มาของสิ่งส่งตรวจ<select x-model="form.source" class="mt-1 w-full rounded-xl border-slate-300"><option value="ward">ส่งบนวอร์ด</option><option value="community">ส่งจาก รพช.</option><option value="other">อื่น ๆ</option></select></label>
