@@ -1196,6 +1196,7 @@
                                     <i :class="f.icon ? 'fa-solid ' + f.icon : 'fa-solid fa-file-medical'" class="absolute -right-4 -bottom-4 text-slate-100 group-hover:text-white/10 text-8xl rotate-12 transition-colors duration-300"></i>
                                     <span class="relative z-10 text-slate-400 group-hover:text-indigo-100 text-[10px] font-black tracking-widest uppercase transition-colors duration-300" x-text="f.id"></span>
                                     <h5 class="relative z-10 text-slate-700 group-hover:text-white text-lg font-black mt-1 transition-colors duration-300" x-text="f.title"></h5>
+                                    <span x-show="f.id === 'lab_tracking' && labPendingCount > 0" x-text="labPendingCount + ' รอบรอติดตาม'" class="relative z-10 inline-flex mt-2 px-2 py-1 rounded-full bg-rose-100 text-rose-700 group-hover:bg-white/20 group-hover:text-white text-[10px] font-black"></span>
                                 </button>
                             </template>
                         
@@ -1293,6 +1294,7 @@
                                         <div>
                                             <h3 class="font-bold text-slate-700 group-hover:text-indigo-700" x-text="form.title"></h3>
                                             <p class="text-[11px] text-slate-400 mt-1">คลิกเพื่อบันทึกข้อมูล</p>
+                                            <p x-show="form.id === 'lab_tracking' && labPendingCount > 0" x-text="labPendingCount + ' รอบถึงกำหนด/เกินกำหนด'" class="text-[10px] text-rose-600 font-black mt-1"></p>
                                         </div>
                                     </div>
                                 </button>                            
