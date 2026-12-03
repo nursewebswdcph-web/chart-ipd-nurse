@@ -41,7 +41,7 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
     <script src="script.js?v=20261203_lab2" charset="UTF-8"></script>
-    <script src="lab-document.js?v=20261203_lab10" charset="UTF-8"></script>
+    <script src="lab-document.js?v=20261203_lab11" charset="UTF-8"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -4696,7 +4696,15 @@
                                 <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl"><div class="text-xs text-emerald-700">ผลสมบูรณ์</div><div class="text-2xl font-black" x-text="finalCount"></div></div>
                             </div>
                             <div class="bg-white border border-slate-200 rounded-2xl overflow-x-auto">
-                                <table class="w-full min-w-[850px] border-collapse text-sm">
+                                <table class="w-full min-w-[1100px] border-collapse text-sm table-fixed">
+                                    <colgroup>
+                                        <col style="width:25%">
+                                        <col style="width:11%">
+                                        <col style="width:16%">
+                                        <col style="width:16%">
+                                        <col style="width:16%">
+                                        <col style="width:16%">
+                                    </colgroup>
                                     <thead class="bg-slate-100 text-slate-700">
                                         <tr>
                                             <th class="p-3 border border-slate-300 text-left" rowspan="2">รายการ</th>
@@ -4734,13 +4742,15 @@
                                                                 <div class="text-xs mt-1"
                                                                     x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)"
                                                                     x-text="followupLabel(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))"></div>
-                                                                <button x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)"
-                                                                    @click="editResult(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))"
-                                                                    class="mt-2 text-xs underline font-bold">บันทึก / แก้ผล</button>
                                                             </div>
                                                             <div class="p-3 text-left whitespace-pre-wrap"
                                                                 :class="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) ? followupClass(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)) : 'bg-white text-slate-300'">
                                                                 <span x-text="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) ? (followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).result_value || 'ยังไม่มีผล') : '-'"></span>
+                                                                <button x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)"
+                                                                    @click="editResult(followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d))"
+                                                                    class="mt-3 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-700 hover:bg-cyan-800 active:bg-cyan-900 text-white text-xs font-extrabold shadow-sm ring-1 ring-cyan-800/20 cursor-pointer transition-colors">
+                                                                    <i class="fa-solid fa-pen-to-square"></i><span>บันทึกผล / แก้ผล</span>
+                                                                </button>
                                                                 <p class="text-xs mt-1"
                                                                     x-show="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d) && followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d).result_details"
                                                                     x-text="followups.find(x=>x.specimen_order_id===o.id && Number(x.days_after_send)===d)?.result_details || ''"></p>
