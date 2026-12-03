@@ -23,7 +23,7 @@ function labDocument(patient, sb) {
             this.patient=next;
             if(this.profile&&next.an)this.load().catch(e=>this.errorMessage=e.message||String(e));
         },
-        currentTab:'send', settings:[], orders:[], followups:[], auditRows:[], auditId:null, editingFollow:null,
+        currentTab:'follow', settings:[], orders:[], followups:[], auditRows:[], auditId:null, editingFollow:null,
         form:{settingId:'',customName:'',sentDate:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]},
         settingForm:{id:'',test_name:'',days:'3,5'},
         resultForm:{status:'pending',value:'',details:'',receivedDate:new Date().toISOString().slice(0,10)},
@@ -66,6 +66,8 @@ function labDocument(patient, sb) {
         statusLabel(s){return s==='final'?'ผลสมบูรณ์':s==='preliminary'?'ผลเบื้องต้น · ยังติดตาม':'รอผล'},
         isLate(f){return f.result_status!=='final'&&f.due_date<this.today()},
         isDue(f){return f.result_status!=='final'&&f.due_date===this.today()},
+        followupClass(f){if(f.result_status==='final')return 'bg-emerald-100 text-emerald-900 border-emerald-300';if(this.isLate(f))return 'bg-rose-100 text-rose-900 border-rose-300';if(this.isDue(f))return 'bg-amber-100 text-amber-900 border-amber-300';return 'bg-white text-slate-700 border-slate-200'},
+        followupLabel(f){if(f.result_status==='final')return 'ผลสมบูรณ์';if(this.isLate(f))return 'เกินกำหนด';if(this.isDue(f))return 'ถึงกำหนดวันนี้';return f.result_status==='preliminary'?'ผลเบื้องต้น · ยังติดตาม':'รอติดตาม'},
         async saveOrder(){
             if(this.saving)return;this.saving=true;this.errorMessage='';
             try{
