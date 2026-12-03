@@ -40,7 +40,7 @@
         }
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-    <script src="script.js?v=20260910_01" charset="UTF-8"></script>
+    <script src="script.js?v=20261203_lab2" charset="UTF-8"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -591,6 +591,11 @@
                                     <td colspan="2" class="p-4 py-1"></td>
                                     <td colspan="5" class="p-4 pt-1 pb-4" @click.stop="">
                                         <div class="flex flex-wrap items-center gap-1.5">
+                                            <!-- Lab: เอกสารหมายเลข 0 ใช้ได้ทั้งผู้ป่วยเด็กและผู้ใหญ่ -->
+                                            <button @click="openNursingChart(p, 'lab_tracking')" class="bg-cyan-100 hover:bg-cyan-200 text-cyan-800 text-[10px] px-2 py-1 rounded-md border border-cyan-200 hover:border-cyan-300 transition-all font-bold shadow-sm inline-flex items-center gap-1">
+                                                <i class="fa-solid fa-flask-vial"></i>
+                                                <span>0. ส่งและตามผล Lab</span>
+                                            </button>
                                             <!-- ใบซักประวัติแรกรับ -->
                                             <template x-if="isPatientAdult(p)">
                                                 <button @click="openNursingChart(p, 'assess_initial')" class="bg-sky-100 hover:bg-sky-200 text-sky-800 text-[10px] px-2 py-1 rounded-md border border-sky-200 hover:border-sky-300 transition-all font-bold shadow-sm">ใบซักประวัติแรกรับ</button>
