@@ -41,7 +41,7 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
     <script src="script.js?v=20261203_lab2" charset="UTF-8"></script>
-    <script src="lab-document.js?v=20261203_lab2" charset="UTF-8"></script>
+    <script src="lab-document.js?v=20261203_lab3" charset="UTF-8"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -4657,7 +4657,7 @@
                         </div>
                     </div>
                 </template>
-                <template x-if="currentForm?.id === 'lab_tracking'">
+                <div x-show="currentForm?.id === 'lab_tracking'" x-cloak>
                     <section x-data="labDocument(selectedPatient, getSupabase())" x-init="init()" class="space-y-4 pb-10">
                         <div class="bg-white p-4 rounded-2xl shadow-sm border border-cyan-200 flex flex-col md:flex-row md:items-center justify-between gap-3 sticky top-0 z-30">
                             <div><h2 class="text-xl font-black text-cyan-800"><i class="fa-solid fa-flask-vial mr-2"></i>ตารางการส่งและตามผลตรวจทางห้องปฏิบัติการ</h2><p class="text-xs text-slate-500 mt-1" x-text="patient?.name + ' · HN ' + (patient?.hn || '-') + ' · AN ' + (patient?.an || '-')"></p></div>
@@ -4693,7 +4693,7 @@
                         <div x-show="editingFollow" class="fixed inset-0 z-[9000] bg-slate-900/60 flex items-center justify-center p-4" x-cloak><div class="bg-white rounded-2xl p-5 w-full max-w-xl space-y-3"><h3 class="font-black text-lg">บันทึก / แก้ไขผลติดตาม</h3><p class="text-xs text-slate-500" x-text="editingFollow ? orderName(editingFollow.specimen_order_id)+' · D'+editingFollow.days_after_send : ''"></p><label class="block text-sm font-bold">สถานะผล<select x-model="resultForm.status" class="mt-1 w-full rounded-xl border-slate-300"><option value="pending">รอผล</option><option value="preliminary">ผลเบื้องต้น (ยังแจ้งเตือน)</option><option value="final">ผลสมบูรณ์ (ปิดการแจ้งเตือนรอบนี้)</option></select></label><label class="block text-sm font-bold">ผลตรวจ<textarea x-model="resultForm.value" rows="3" class="mt-1 w-full rounded-xl border-slate-300" placeholder="บันทึกค่าผลตรวจ / เชื้อที่พบ"></textarea></label><label class="block text-sm font-bold">รายละเอียดเพิ่มเติม / Antibiogram<textarea x-model="resultForm.details" rows="3" class="mt-1 w-full rounded-xl border-slate-300"></textarea></label><label class="block text-sm font-bold">วันที่ได้รับผล<input type="date" x-model="resultForm.receivedDate" class="mt-1 w-full rounded-xl border-slate-300"></label><div class="flex justify-end gap-2"><button @click="editingFollow=null" class="px-4 py-2 bg-slate-100 rounded-xl font-bold">ยกเลิก</button><button @click="saveResult()" class="px-5 py-2 bg-cyan-700 text-white rounded-xl font-bold">บันทึกผล</button></div></div></div>
                         <div x-show="notice" class="fixed bottom-5 right-5 z-[9500] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl" x-text="notice" x-transition></div>
                     </section>
-                </template>
+                </div>
 
                 <template x-if="currentForm?.id === 'patient_edu'">
                     <div x-init="loadPatientEdu(selectedPatient.an)" class="space-y-4 pb-10">
