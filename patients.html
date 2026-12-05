@@ -40,8 +40,8 @@
         }
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-    <script src="script.js?v=20261203_lab2" charset="UTF-8"></script>
-    <script src="lab-document.js?v=20261203_lab13" charset="UTF-8"></script>
+    <script src="script.js?v=20261206_labstatus1" charset="UTF-8"></script>
+    <script src="lab-document.js?v=20261206_labstatus1" charset="UTF-8"></script>
     <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -609,9 +609,17 @@
                                     <td colspan="5" class="p-4 pt-1 pb-4" @click.stop="">
                                         <div class="flex flex-wrap items-center gap-1.5">
                                             <!-- Lab: เอกสารหมายเลข 0 ใช้ได้ทั้งผู้ป่วยเด็กและผู้ใหญ่ -->
-                                            <button @click="openNursingChart(p, 'lab_tracking')" class="bg-cyan-100 hover:bg-cyan-200 text-cyan-800 text-[10px] px-2 py-1 rounded-md border border-cyan-200 hover:border-cyan-300 transition-all font-bold shadow-sm inline-flex items-center gap-1">
+                                            <button @click="openNursingChart(p, 'lab_tracking')"
+                                                :class="{
+                                                    'bg-rose-100 hover:bg-rose-200 text-rose-800 border-rose-300 hover:border-rose-400 ring-1 ring-rose-200': p.labFollowupStatus === 'overdue',
+                                                    'bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300 hover:border-amber-400 ring-1 ring-amber-200': p.labFollowupStatus === 'due',
+                                                    'bg-cyan-100 hover:bg-cyan-200 text-cyan-800 border-cyan-200 hover:border-cyan-300': !p.labFollowupStatus || p.labFollowupStatus === 'normal'
+                                                }"
+                                                class="text-[10px] px-2 py-1 rounded-md border transition-all font-bold shadow-sm inline-flex items-center gap-1">
                                                 <i class="fa-solid fa-flask-vial"></i>
                                                 <span>0. ส่งและตามผล Lab</span>
+                                                <span x-show="p.labFollowupStatus === 'overdue'" x-text="'เกินกำหนด ' + p.labOverdueCount" class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px]"></span>
+                                                <span x-show="p.labFollowupStatus === 'due'" x-text="'ถึงกำหนด ' + p.labDueTodayCount" class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[9px]"></span>
                                             </button>
                                             <!-- ใบซักประวัติแรกรับ -->
                                             <template x-if="isPatientAdult(p)">
