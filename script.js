@@ -2884,6 +2884,66 @@ function nurseApp() {
             await this.fetchPatients();
         },
 
+        async loadLabReminderStatuses(patientList = []) {
+            const list = Array.isArray(patientList) ? patientList : [];
+            const ans = [...new Set(list.map(p => String(p.an || '').trim()).filter(Boolean))];
+            const reset = () => list.map(p => ({ ...p, labFollowupStatus: 'normal', labPendingCount: 0, labOverdueCount: 0, labDueTodayCount: 0 }));
+            if (!ans.length) return reset();
+
+            try {
+                const sb = this.getSupabase();
+                const { data: orders, error: orderError } = await sb
+                    .from('lab_specimen_orders')
+                    .select('id,patient_an')
+                    .in('patient_an', ans);
+                if (orderError) throw orderError;
+
+                const orderToAN = new Map((orders || []).map(o => [o.id, String(o.patient_an || '').trim()]));
+                const orderIds = [...orderToAN.keys()];
+                if (!orderIds.length) return reset();
+
+                const { data: followups, error: followError } = await sb
+                    .from('lab_followups')
+                    .select('specimen_order_id,due_date,result_status')
+                    .in('specimen_order_id', orderIds)
+                    .neq('result_status', 'final');
+                if (followError) throw followError;
+
+                const today = this.getTodayDateInput();
+                const counts = new Map();
+                (followups || []).forEach(f => {
+                    const an = orderToAN.get(f.specimen_order_id);
+                    if (!an) return;
+                    const row = counts.get(an) || { pending: 0, overdue: 0, dueToday: 0 };
+                    row.pending += 1;
+                    const due = String(f.due_date || '').slice(0, 10);
+                    if (due && due < today) row.overdue += 1;
+                    else if (due && due === today) row.dueToday += 1;
+                    counts.set(an, row);
+                });
+
+                return list.map(p => {
+                    const c = counts.get(String(p.an || '').trim()) || { pending: 0, overdue: 0, dueToday: 0 };
+                    return {
+                        ...p,
+                        labPendingCount: c.pending,
+                        labOverdueCount: c.overdue,
+                        labDueTodayCount: c.dueToday,
+                        labFollowupStatus: c.overdue > 0 ? 'overdue' : c.dueToday > 0 ? 'due' : 'normal'
+                    };
+                });
+            } catch (error) {
+                console.error('loadLabReminderStatuses error:', error);
+                return list.map(p => ({
+                    ...p,
+                    labFollowupStatus: p.labFollowupStatus || 'normal',
+                    labPendingCount: p.labPendingCount || 0,
+                    labOverdueCount: p.labOverdueCount || 0,
+                    labDueTodayCount: p.labDueTodayCount || 0
+                }));
+            }
+        },
+
         async fetchPatients(options = {}) {
             const wardKey = String(this.currentWard || '').trim();
             if (!wardKey) {
@@ -2902,9 +2962,10 @@ function nurseApp() {
                         ageDisplay: ageDisplay || ''
                     };
                 }) : [];
-                this.patients = cachedPatients;
+                const patientsWithLabStatus = await this.loadLabReminderStatuses(cachedPatients);
+                this.patients = patientsWithLabStatus;
                 this.checkCriticalAlerts();
-                return cachedPatients;
+                return patientsWithLabStatus;
             }
             if (!options.force && this.patientsPromiseByWard[wardKey]) {
                 return this.patientsPromiseByWard[wardKey];
@@ -2968,13 +3029,14 @@ function nurseApp() {
                         latestVitals: vitalsMap[anStr] || null
                     };
                 });
-                this.patients = patientList;
+                const patientsWithLabStatus = await this.loadLabReminderStatuses(patientList);
+                this.patients = patientsWithLabStatus;
                 this.checkCriticalAlerts();
                 this.patientsCacheByWard[wardKey] = {
                     loadedAt: Date.now(),
-                    data: patientList
+                    data: patientsWithLabStatus
                 };
-                return patientList;
+                return patientsWithLabStatus;
             })();
 
             this.patientsPromiseByWard[wardKey] = task;
