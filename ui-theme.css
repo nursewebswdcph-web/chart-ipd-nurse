@@ -1,0 +1,480 @@
+/* ==========================================================================
+   IPD Nurse Chart – Modern Clean Enterprise / Clinical Telemetry UI
+   --------------------------------------------------------------------------
+   Presentation-only layer. Does NOT change any form field, scoring rule,
+   Alpine binding, or save/print handler. A4 print preview (.a4-page) and
+   @media print output are intentionally left untouched.
+
+   Scope: everything is prefixed with `body.ui-clinical`.
+   ========================================================================== */
+
+:root {
+    /* Surfaces */
+    --ui-canvas: #F8FAFC;
+    --ui-surface: #FFFFFF;
+    --ui-border: #E2E8F0;
+    --ui-border-soft: #EEF2F6;
+
+    /* Primary accent – deep clinical teal */
+    --ui-primary: #0F766E;
+    --ui-primary-hover: #115E59;
+    --ui-primary-soft: #F0FDFA;
+    --ui-primary-soft-border: #CCFBF1;
+    --ui-ring: rgba(15, 118, 110, .18);
+
+    /* Text */
+    --ui-text: #0F172A;
+    --ui-text-2: #334155;
+    --ui-muted: #64748B;
+
+    /* Elevation */
+    --ui-shadow-xs: 0 1px 2px rgba(15, 23, 42, .05);
+    --ui-shadow-sm: 0 1px 3px rgba(15, 23, 42, .08), 0 1px 2px rgba(15, 23, 42, .04);
+
+    --ui-radius: 16px;
+    --ui-radius-sm: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   1. Base: typography, canvas, tabular numerals
+   Inter first (Latin + tabular digits), IBM Plex Sans Thai for Thai glyphs.
+   -------------------------------------------------------------------------- */
+body.ui-clinical {
+    font-family: 'Inter', 'IBM Plex Sans Thai', 'Sarabun', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: var(--ui-canvas);
+    color: var(--ui-text);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+body.ui-clinical button,
+body.ui-clinical input,
+body.ui-clinical select,
+body.ui-clinical textarea {
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+}
+/* Explicit helper for any new numeric UI */
+.ui-num { font-variant-numeric: tabular-nums; }
+
+/* Every vital / score / date / counter control keeps digits aligned */
+body.ui-clinical input[type="number"],
+body.ui-clinical input[type="date"],
+body.ui-clinical input[type="time"],
+body.ui-clinical input[type="datetime-local"],
+body.ui-clinical table,
+body.ui-clinical [x-text],
+body.ui-clinical [id*="braden"],
+body.ui-clinical [id*="morse"],
+body.ui-clinical [id*="maas"],
+body.ui-clinical [id*="score"],
+body.ui-clinical [id*="total"] {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Canvas */
+body.ui-clinical main { background: var(--ui-canvas) !important; }
+
+/* Never let this layer leak into the A4 preview / print output */
+body.ui-clinical .a4-page,
+body.ui-clinical .a4-page * { font-variant-numeric: normal; }
+
+/* Muted micro-labels: nothing below 10px */
+body.ui-clinical main .text-\[9px\] { font-size: 10px; }
+
+/* --------------------------------------------------------------------------
+   2. Reusable primitives
+   -------------------------------------------------------------------------- */
+/* Soft tinted icon container */
+.ui-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--ui-primary-soft);
+    color: var(--ui-primary);
+}
+.ui-badge--lg { width: 44px; height: 44px; border-radius: 12px; }
+.ui-badge svg,
+.ui-badge i { width: 18px; height: 18px; }
+.ui-badge--lg svg { width: 22px; height: 22px; }
+svg.lucide { stroke-width: 1.75; }
+
+/* Semantic status pills (soft tinted) */
+.ui-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 10px;
+    border: 1px solid; border-radius: 999px;
+    font-size: 12px; font-weight: 600; line-height: 1;
+    cursor: pointer; white-space: nowrap;
+    transition: filter .15s ease, box-shadow .15s ease;
+}
+.ui-pill:hover { filter: brightness(.97); box-shadow: var(--ui-shadow-xs); }
+.ui-pill:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.ui-pill svg { width: 14px; height: 14px; flex-shrink: 0; }
+.ui-pill__label { font-weight: 500; opacity: .9; }
+.ui-pill__val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ui-pill--ok    { background: #ECFDF5; color: #047857; border-color: #A7F3D0; } /* Low / Normal / Done */
+.ui-pill--warn  { background: #FFFBEB; color: #B45309; border-color: #FDE68A; } /* Moderate / Watch   */
+.ui-pill--alert { background: #FFF1F2; color: #BE123C; border-color: #FECDD3; } /* High / Critical    */
+.ui-pill--info  { background: #F0F9FF; color: #0369A1; border-color: #BAE6FD; } /* Neutral / Info     */
+
+/* --------------------------------------------------------------------------
+   3. Top patient summary strip
+   -------------------------------------------------------------------------- */
+.ui-strip {
+    position: sticky; top: 0; z-index: 100; flex-shrink: 0;
+    background: var(--ui-surface);
+    border-bottom: 1px solid var(--ui-border);
+    box-shadow: var(--ui-shadow-xs);
+}
+.ui-strip__row {
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 12px 24px; padding: 12px 20px;
+}
+.ui-strip__id { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1 1 380px; }
+.ui-strip__name {
+    font-size: 1.25rem; font-weight: 700; line-height: 1.3; color: var(--ui-text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ui-strip__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 4px; }
+.ui-strip__meta > div { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.ui-strip dt {
+    font-size: 11px; font-weight: 500; letter-spacing: .04em;
+    text-transform: uppercase; color: var(--ui-muted);
+}
+.ui-strip dd { font-size: 13px; font-weight: 600; color: var(--ui-text-2); }
+.ui-bed {
+    display: inline-flex; align-items: baseline; gap: 6px;
+    padding: 2px 10px; border-radius: 8px;
+    background: var(--ui-primary-soft); border: 1px solid var(--ui-primary-soft-border);
+}
+.ui-bed dd { color: var(--ui-primary); font-weight: 700; }
+
+.ui-strip__clin { display: flex; gap: 20px; min-width: 0; flex: 0 1 auto; }
+.ui-strip__clin > div { min-width: 0; }
+.ui-strip__clin dd { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ui-strip__scores { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.ui-icon-btn {
+    margin-left: auto;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    border: 1px solid var(--ui-border); background: #fff; color: var(--ui-muted);
+    transition: background .15s, color .15s, border-color .15s;
+}
+.ui-icon-btn:hover { background: #FFF1F2; color: #BE123C; border-color: #FECDD3; }
+.ui-icon-btn svg { width: 18px; height: 18px; }
+
+/* --------------------------------------------------------------------------
+   4. Left form / section sidebar
+   -------------------------------------------------------------------------- */
+body.ui-clinical aside.ui-aside {
+    background: var(--ui-surface);
+    border-right: 1px solid var(--ui-border);
+}
+body.ui-clinical aside.ui-aside .bg-slate-50 { background: var(--ui-canvas); }
+/* "Add document" + collapse toggle */
+body.ui-clinical aside.ui-aside button[\@click*="showAddDocumentDropdown = !"] {
+    border-color: var(--ui-border); border-radius: var(--ui-radius-sm);
+    font-weight: 600; box-shadow: var(--ui-shadow-xs);
+}
+body.ui-clinical aside.ui-aside button[\@click*="isSidebarCollapsed = !"] {
+    border-radius: var(--ui-radius-sm);
+}
+
+.ui-nav { display: flex; flex-direction: column; gap: 2px; }
+.ui-nav-item {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 7px 8px; text-align: left;
+    border: 1px solid transparent; border-radius: 12px;
+    color: var(--ui-text-2); background: transparent;
+    transition: background .15s, color .15s, border-color .15s;
+}
+.ui-nav-item:hover { background: var(--ui-canvas); color: var(--ui-text); }
+.ui-nav-item:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
+.ui-nav-item.is-active {
+    background: var(--ui-primary-soft);
+    border-color: var(--ui-primary-soft-border);
+    color: var(--ui-primary);
+    box-shadow: inset 3px 0 0 var(--ui-primary);
+}
+.ui-nav-ic {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px;
+    background: #F1F5F9; color: var(--ui-muted); font-size: 14px;
+    transition: background .15s, color .15s;
+}
+.ui-nav-ic svg { width: 18px; height: 18px; }
+.ui-nav-item:hover .ui-nav-ic { background: #E2E8F0; color: var(--ui-text-2); }
+.ui-nav-item.is-active .ui-nav-ic { background: var(--ui-primary-soft-border); color: var(--ui-primary); }
+.ui-nav-text {
+    flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ui-nav-item.is-active .ui-nav-text { font-weight: 600; }
+.ui-nav-item.is-collapsed { justify-content: center; padding: 6px 0; }
+
+/* Completion indicator */
+.ui-done {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0; width: 18px; height: 18px; border-radius: 999px;
+    background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0;
+}
+.ui-done svg { width: 11px; height: 11px; stroke-width: 2.5; }
+.ui-done.is-dot {
+    position: absolute; top: 5px; right: 9px; width: 9px; height: 9px;
+    background: #10B981; border: 2px solid #fff;
+}
+.ui-done.is-dot svg { display: none; }
+
+/* --------------------------------------------------------------------------
+   5. Main workspace – card system
+   -------------------------------------------------------------------------- */
+/* Unified radius, quieter elevation (A4 preview excluded) */
+body.ui-clinical main [class*="rounded-[2.5rem]"]:not(.a4-page *),
+body.ui-clinical main [class*="rounded-[2rem]"]:not(.a4-page *),
+body.ui-clinical main [class*="rounded-[1.75rem]"]:not(.a4-page *),
+body.ui-clinical main .rounded-3xl:not(.a4-page *) {
+    border-radius: var(--ui-radius) !important;
+}
+body.ui-clinical main :is(.shadow-xl, .shadow-2xl, .shadow-lg, .shadow-md, .shadow-sm):not(.a4-page, .a4-page *, .fixed, .fixed *) {
+    box-shadow: var(--ui-shadow-xs) !important;
+}
+
+/* The big form wrapper becomes a transparent stage so each block is its own card */
+body.ui-clinical main > div > [class*="rounded-[2.5rem]"]:not(.a4-page *) {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+}
+
+/* Assessment blocks → white cards, slate-200 border */
+body.ui-clinical main form [class*="rounded-3xl"][class*="border"]:not(.a4-page *),
+body.ui-clinical main form [class*="rounded-3xl"][class*="bg-"]:not(.a4-page *),
+body.ui-clinical main form [class*="rounded-[2.5rem]"]:not(.a4-page *) {
+    background: var(--ui-surface) !important;
+    border: 1px solid var(--ui-border) !important;
+    box-shadow: var(--ui-shadow-xs) !important;
+    padding: 20px 22px !important;
+}
+@media (min-width: 768px) {
+    body.ui-clinical main form [class*="rounded-3xl"][class*="border"]:not(.a4-page *) { padding: 22px 26px !important; }
+}
+body.ui-clinical main form > section { margin-bottom: 4px; }
+
+/* Block headings: bold, neutral (no rainbow) */
+body.ui-clinical main form h5:not(.a4-page *) {
+    color: var(--ui-text) !important;
+    font-weight: 600;
+    border-bottom-color: var(--ui-border-soft) !important;
+}
+/* Muted, concise field labels */
+body.ui-clinical main form span.block.text-xs.font-bold:not(.a4-page *),
+body.ui-clinical main form span.block.text-xs.font-semibold:not(.a4-page *) {
+    color: var(--ui-muted) !important;
+    font-weight: 500;
+    letter-spacing: .01em;
+}
+body.ui-clinical main form label.block.font-bold:not(.a4-page *) {
+    color: var(--ui-text-2);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+/* Sub-section dividers that were tinted */
+body.ui-clinical main form :is(.border-amber-200, .border-amber-100, .border-blue-100, .border-blue-200,
+                                .border-orange-200, .border-orange-100, .border-emerald-200, .border-emerald-100,
+                                .border-indigo-100, .border-indigo-200, .border-pink-100, .border-pink-200,
+                                .border-teal-100, .border-teal-200, .border-purple-100, .border-purple-200):not(input, select, textarea, .a4-page *) {
+    border-color: var(--ui-border-soft) !important;
+}
+
+/* Section headings (1. ข้อมูลทั่วไป …) – accent bar replaced by icon badge */
+body.ui-clinical main form [class*="border-l-4"]:not(.a4-page *) {
+    border-left-width: 0 !important;
+    padding-left: 0 !important;
+    gap: 12px;
+}
+body.ui-clinical main form [class*="border-l-4"] > h4 { font-size: 1.0625rem; font-weight: 700; color: var(--ui-text); }
+body.ui-clinical main form h4.text-base:not(.a4-page *) { color: var(--ui-text); font-weight: 700; }
+
+/* Page / form titles */
+body.ui-clinical main h2[class*="font-black"]:not(.a4-page *) {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 1.125rem; font-weight: 700; line-height: 1.35;
+    color: var(--ui-text) !important;
+}
+body.ui-clinical main h2[class*="font-black"] + p { color: var(--ui-muted); }
+
+/* Sticky title / action bars -> floating white bar */
+body.ui-clinical main .sticky.top-0.bg-white:has(button):not(.a4-page *),
+body.ui-clinical main .sticky.top-0.z-30:not(.a4-page *) {
+    top: 8px !important;
+    background: rgba(255, 255, 255, .94) !important;
+    -webkit-backdrop-filter: saturate(1.4) blur(8px); backdrop-filter: saturate(1.4) blur(8px);
+    border: 1px solid var(--ui-border) !important;
+    border-radius: 14px !important;
+    padding: 12px 16px !important;
+    margin-bottom: 20px !important;
+    box-shadow: var(--ui-shadow-sm) !important;
+    flex-wrap: wrap; gap: 10px;
+}
+
+/* Bottom action bar (added at the end of the long assessment forms) */
+.ui-actionbar {
+    position: sticky; bottom: 8px; z-index: 20;
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px;
+    margin-top: 8px; padding: 12px 16px;
+    background: rgba(255, 255, 255, .94);
+    -webkit-backdrop-filter: saturate(1.4) blur(8px); backdrop-filter: saturate(1.4) blur(8px);
+    border: 1px solid var(--ui-border); border-radius: 14px; box-shadow: var(--ui-shadow-sm);
+}
+
+/* --------------------------------------------------------------------------
+   6. Buttons – restyled by handler so every existing @click stays untouched
+   -------------------------------------------------------------------------- */
+body.ui-clinical main :is(
+    button[\@click^="save"]:not([\@click*="Template"]):not([\@click*="DischargeDate"]),
+    button[\@click^="print"],
+    button[\@click*="viewMode = 'detail'"],
+    button[\@click^="currentForm = null"]
+):not(.a4-page *) {
+    min-height: 40px; padding: 8px 18px !important;
+    border-radius: var(--ui-radius-sm) !important;
+    font-size: 14px; font-weight: 600; line-height: 1.2;
+    transition: background .15s, border-color .15s, box-shadow .15s, transform .1s;
+}
+body.ui-clinical main :is(
+    button[\@click^="save"]:not([\@click*="Template"]):not([\@click*="DischargeDate"]),
+    button[\@click^="print"],
+    button[\@click*="viewMode = 'detail'"],
+    button[\@click^="currentForm = null"]
+):not(.hidden):not(.a4-page *) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+/* Save = primary */
+body.ui-clinical main button[\@click^="save"]:not([\@click*="Template"]):not([\@click*="DischargeDate"]) {
+    background: var(--ui-primary) !important; color: #fff !important;
+    border: 1px solid var(--ui-primary) !important;
+    box-shadow: 0 1px 2px rgba(15, 118, 110, .25) !important;
+}
+body.ui-clinical main button[\@click^="save"]:not([\@click*="Template"]):not([\@click*="DischargeDate"]):hover {
+    background: var(--ui-primary-hover) !important; border-color: var(--ui-primary-hover) !important;
+}
+/* Print = secondary */
+body.ui-clinical main button[\@click^="print"] {
+    background: #fff !important; color: var(--ui-text-2) !important;
+    border: 1px solid #CBD5E1 !important; box-shadow: var(--ui-shadow-xs) !important;
+}
+body.ui-clinical main button[\@click^="print"]:hover {
+    background: var(--ui-primary-soft) !important; color: var(--ui-primary) !important;
+    border-color: var(--ui-primary-soft-border) !important;
+}
+/* Cancel / Back = ghost */
+body.ui-clinical main :is(button[\@click*="viewMode = 'detail'"], button[\@click^="currentForm = null"]) {
+    background: transparent !important; color: var(--ui-muted) !important;
+    border: 1px solid transparent !important; box-shadow: none !important;
+}
+body.ui-clinical main :is(button[\@click*="viewMode = 'detail'"], button[\@click^="currentForm = null"]):hover {
+    background: #F1F5F9 !important; color: var(--ui-text) !important;
+}
+body.ui-clinical main button:active { transform: translateY(.5px); }
+body.ui-clinical main button:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+
+/* --------------------------------------------------------------------------
+   7. Form controls
+   -------------------------------------------------------------------------- */
+body.ui-clinical main :is(
+    input[class~="border"], select[class~="border"], textarea[class~="border"]
+):not([type="checkbox"]):not([type="radio"]):not(.a4-page *) {
+    border-color: var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background-color: #fff;
+    color: var(--ui-text);
+    transition: border-color .15s, box-shadow .15s;
+}
+body.ui-clinical main :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus:not(.a4-page *) {
+    outline: none;
+    border-color: var(--ui-primary) !important;
+    box-shadow: 0 0 0 3px var(--ui-ring);
+}
+/* Underline-style inline fields keep their shape, only the focus colour changes */
+body.ui-clinical main :is(input, textarea)[class~="border-b"]:focus:not(.a4-page *) {
+    box-shadow: 0 1px 0 0 var(--ui-primary);
+}
+body.ui-clinical main :is(input[type="checkbox"], input[type="radio"]):not(.a4-page *) {
+    accent-color: var(--ui-primary);
+    width: 16px; height: 16px; flex-shrink: 0; cursor: pointer;
+}
+body.ui-clinical main input[type="checkbox"]:focus-visible,
+body.ui-clinical main input[type="radio"]:focus-visible {
+    outline: 2px solid var(--ui-primary); outline-offset: 2px;
+}
+/* Comfortable tap targets for options */
+body.ui-clinical main form label:not([class*="flex"]):not([class*="grid"]):not([class*="block"]):has(> input[type="checkbox"], > input[type="radio"]):not(.a4-page *) {
+    display: inline-flex; align-items: flex-start; gap: 8px;
+    padding: 3px 8px 3px 4px; border-radius: 8px; cursor: pointer;
+    transition: background .12s;
+}
+body.ui-clinical main form label:has(> input[type="checkbox"], > input[type="radio"]):hover:not(.a4-page *) {
+    background: #F1F5F9;
+}
+body.ui-clinical main form label:not([class*="flex"]):has(> input[type="checkbox"], > input[type="radio"]) > input { margin-top: 3px; }
+
+/* Cleaner scrollbars */
+body.ui-clinical ::-webkit-scrollbar-thumb { background: #CBD5E1; }
+body.ui-clinical ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+/* --------------------------------------------------------------------------
+   8. Tables (A4 preview excluded)
+   -------------------------------------------------------------------------- */
+body.ui-clinical main table:not(.a4-page table) { border-collapse: separate; border-spacing: 0; }
+body.ui-clinical main table:not(.a4-page table) thead th {
+    background: #F8FAFC !important;
+    color: var(--ui-muted) !important;
+    font-size: 11.5px; font-weight: 600; letter-spacing: .02em;
+    border-bottom: 1px solid var(--ui-border) !important;
+}
+body.ui-clinical main table:not(.a4-page table) tbody tr { transition: background .12s; }
+body.ui-clinical main table:not(.a4-page table) tbody tr:hover > td { background-color: rgba(248, 250, 252, .9); }
+body.ui-clinical main table:not(.a4-page table) td { font-variant-numeric: tabular-nums; }
+
+/* --------------------------------------------------------------------------
+   9. Responsive
+   -------------------------------------------------------------------------- */
+/* Title/action bars: buttons wrap instead of overflowing */
+body.ui-clinical main .sticky.top-0:has(button) > .flex { flex-wrap: wrap; }
+body.ui-clinical main [class*="rounded-[2rem]"][class*="p-8"]:not(.fixed):not(.a4-page *) { padding: 16px !important; }
+@media (min-width: 768px) {
+    body.ui-clinical main [class*="rounded-[2rem]"][class*="p-8"]:not(.fixed):not(.a4-page *) { padding: 24px !important; }
+}
+
+@media (max-width: 1023px) {
+    .ui-strip__row { position: relative; }
+    .ui-icon-btn { position: absolute; top: 10px; right: 12px; margin-left: 0; }
+    .ui-strip__id { padding-right: 44px; }
+    .ui-strip__row { padding: 10px 14px; gap: 10px 16px; }
+    .ui-strip__clin { order: 5; flex-basis: 100%; }
+    .ui-strip__clin dd { max-width: 40vw; }
+    body.ui-clinical main { padding: 16px !important; }
+}
+@media (max-width: 640px) {
+    .ui-strip__name { font-size: 1.05rem; }
+    .ui-actionbar { justify-content: stretch; }
+    .ui-actionbar > button { flex: 1 1 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body.ui-clinical * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* --------------------------------------------------------------------------
+   10. Print – hide chrome added by this layer
+   -------------------------------------------------------------------------- */
+@media print {
+    .ui-strip, .ui-actionbar, aside.ui-aside { display: none !important; }
+}
+
+/* Inline Lucide icons inside buttons */
+body.ui-clinical main button svg.lucide { width: 16px; height: 16px; flex-shrink: 0; }

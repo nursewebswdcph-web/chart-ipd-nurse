@@ -19,18 +19,27 @@
             darkMode: 'class',
             theme: {
                 extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'IBM Plex Sans Thai', 'Sarabun', 'system-ui', 'sans-serif'],
+                    },
                     colors: {
+                        /* Primary accent: deep clinical teal (teal-700 = #0F766E) */
                         teal: {
-                            50: '#f0fdfa',
-                            100: '#ccfbf1',
-                            200: '#99f6e4',
-                            300: '#5eead4',
-                            400: '#2dd4bf',
-                            500: '#00a896', // Cyber Teal
-                            600: '#008080', // Deep Teal
-                            700: '#0f766e',
-                            800: '#115e59',
-                            900: '#134e4a',
+                            50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf',
+                            500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a',
+                        },
+                        /* Legacy accent families unified onto the teal primary (600 => #0F766E) */
+                        indigo: {
+                            50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf',
+                            500: '#14b8a6', 600: '#0f766e', 700: '#115e59', 800: '#134e4a', 900: '#042f2e',
+                        },
+                        cyan: {
+                            50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf',
+                            500: '#14b8a6', 600: '#0f766e', 700: '#115e59', 800: '#134e4a', 900: '#042f2e',
+                        },
+                        pink: {
+                            50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf',
+                            500: '#14b8a6', 600: '#0f766e', 700: '#115e59', 800: '#134e4a', 900: '#042f2e',
                         },
                         cyberMint: '#00f5d4',
                         softSlate: '#f8fafc',
@@ -41,11 +50,14 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
     <script src="script.js?v=20260910_01" charset="UTF-8"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+    <script src="ui-theme.js?v=20261206_01"></script>
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- CANDI AI Assistant Components -->
     <link rel="stylesheet" href="style.css?v=20260910_01">
+    <link rel="stylesheet" href="ui-theme.css?v=20261206_01">
     <script src="app.js?v=20260910_01" charset="UTF-8" defer></script>
 
     <style>
@@ -217,7 +229,7 @@
     }
 </style>
 </head>
-<body x-data="nurseApp()" x-init="initChartPage()" class="antialiased">
+<body x-data="nurseApp()" x-init="initChartPage()" class="antialiased ui-clinical">
 
     <div x-show="isLoading" class="fixed inset-0 z-[99999] bg-slate-900/40 backdrop-blur-sm flex flex-col items-center justify-center text-white" x-cloak>
         <div class="bg-white p-6 rounded-3xl shadow-2xl flex flex-col items-center">
@@ -232,175 +244,84 @@
             <div class="font-bold text-sm" x-text="successMsg"></div>
         </div>
     </div>
-        <div class="h-screen bg-slate-100 flex flex-col overflow-hidden">
+        <div class="h-screen bg-slate-50 flex flex-col overflow-hidden">
 
-            <!-- ===== TOP BAR (sticky) ===== -->
-            <header class="bg-white border-b border-slate-200 shadow-sm shrink-0 no-print" style="position:sticky;top:0;z-index:100;">
-                <div class="px-5 py-3 flex items-center justify-between gap-4">
-                    
-                    <!-- Left: Patient Info & Scores (Single Row) -->
-                    <div class="flex items-center gap-4 min-w-0 flex-1">
-                        <!-- Patient Icon -->
-                        <div class="bg-indigo-600 text-white w-12 h-12 rounded-xl flex items-center justify-center text-xl shadow shrink-0">
-                            <i class="fa-solid fa-user-injured"></i>
-                        </div>
-                        
-                        <!-- Details -->
-                        <div class="min-w-0 flex flex-col justify-center gap-1">
-                            <!-- Name and Scores Row -->
-                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                                <h1 class="text-2xl font-black text-slate-800 leading-none truncate" x-text="selectedPatient?.name"></h1>
-                                
-                                <div class="w-px h-5 bg-slate-300 hidden sm:block"></div>
-                                
-                                <!-- CC / Dx -->
-                                <div class="flex items-center gap-3">
-                                    <div class="flex items-center gap-1">
-                                        <span class="text-[10px] font-black text-rose-400 uppercase tracking-wide">CC:</span>
-                                        <span class="text-xs font-semibold text-slate-600 max-w-[120px] truncate" title="Chief Complaint" x-text="selectedPatient?.cc || selectedPatient?.CC || '—'"></span>
-                                    </div>
-                                    <div class="flex items-center gap-1">
-                                        <span class="text-[10px] font-black text-sky-500 uppercase tracking-wide">Dx:</span>
-                                        <span class="text-xs font-semibold text-slate-600 max-w-[150px] truncate" title="Diagnosis" x-text="selectedPatient?.dx || selectedPatient?.DX || '—'"></span>
-                                    </div>
-                                </div>
+            <!-- ===== TOP BAR: Patient Summary Strip ===== -->
+            <header class="ui-strip no-print">
+                <div class="ui-strip__row">
 
-                                <div class="w-px h-5 bg-slate-300 hidden md:block"></div>
-
-                                <!-- Score badges (Clickable) -->
-                                <div class="flex items-center gap-2">
-                                    <!-- Classification score -->
-                                    <template x-if="selectedPatient?.latestClass || selectedPatient?.latestClassPed">
-                                        <div class="flex items-center gap-1 bg-indigo-50 border border-indigo-100 rounded-lg px-2 py-0.5">
-                                            <i class="fa-solid fa-layer-group text-[9px] text-indigo-400"></i>
-                                            <span class="text-[9px] font-black text-indigo-400 uppercase tracking-wide">Class</span>
-                                            <span class="text-sm font-black text-indigo-700"
-                                                x-text="isAdult
-                                                    ? (selectedPatient?.latestClass?.category ?? '—')
-                                                    : (selectedPatient?.latestClassPed?.classType ?? '—')"></span>
-                                        </div>
-                                    </template>
-                                    
-                                    <!-- Braden score -->
-                                    <template x-if="selectedPatient?.latestBraden">
-                                        <button @click.stop="openGuidelineModal('braden', selectedPatient)"
-                                            class="flex items-center gap-1 rounded-lg px-2 py-0.5 border cursor-pointer hover:scale-105 transition-transform"
-                                            title="ดูแนวปฏิบัติ Braden"
-                                            :class="parseInt(selectedPatient.latestBraden) <= 12
-                                                ? 'bg-red-50 border-red-200 hover:bg-red-100'
-                                                : parseInt(selectedPatient.latestBraden) <= 16
-                                                    ? 'bg-amber-50 border-amber-200 hover:bg-amber-100'
-                                                    : 'bg-emerald-50 border-emerald-200 hover:bg-emerald-100'">
-                                            <i class="fa-solid fa-bed-pulse text-[9px]"
-                                                :class="parseInt(selectedPatient.latestBraden) <= 12
-                                                    ? 'text-red-400'
-                                                    : parseInt(selectedPatient.latestBraden) <= 16
-                                                        ? 'text-amber-400'
-                                                        : 'text-emerald-400'"></i>
-                                            <span class="text-[9px] font-black uppercase tracking-wide"
-                                                :class="parseInt(selectedPatient.latestBraden) <= 12
-                                                    ? 'text-red-400'
-                                                    : parseInt(selectedPatient.latestBraden) <= 16
-                                                        ? 'text-amber-400'
-                                                        : 'text-emerald-400'">Braden</span>
-                                            <span class="text-sm font-black"
-                                                :class="parseInt(selectedPatient.latestBraden) <= 12
-                                                    ? 'text-red-700'
-                                                    : parseInt(selectedPatient.latestBraden) <= 16
-                                                        ? 'text-amber-700'
-                                                        : 'text-emerald-700'"
-                                                x-text="selectedPatient.latestBraden"></span>
-                                        </button>
-                                    </template>
-                                    
-                                    <!-- Morse score -->
-                                    <template x-if="selectedPatient?.latestMorse">
-                                        <button @click.stop="openGuidelineModal('morse', selectedPatient)"
-                                            class="flex items-center gap-1 rounded-lg px-2 py-0.5 border cursor-pointer hover:scale-105 transition-transform"
-                                            title="ดูแนวปฏิบัติ Morse"
-                                            :class="parseInt(selectedPatient.latestMorse) >= 45
-                                                ? 'bg-red-50 border-red-200 hover:bg-red-100'
-                                                : parseInt(selectedPatient.latestMorse) >= 25
-                                                    ? 'bg-amber-50 border-amber-200 hover:bg-amber-100'
-                                                    : 'bg-emerald-50 border-emerald-200 hover:bg-emerald-100'">
-                                            <i class="fa-solid fa-person-falling text-[9px]"
-                                                :class="parseInt(selectedPatient.latestMorse) >= 45
-                                                    ? 'text-red-400'
-                                                    : parseInt(selectedPatient.latestMorse) >= 25
-                                                        ? 'text-amber-400'
-                                                        : 'text-emerald-400'"></i>
-                                            <span class="text-[9px] font-black uppercase tracking-wide"
-                                                :class="parseInt(selectedPatient.latestMorse) >= 45
-                                                    ? 'text-red-400'
-                                                    : parseInt(selectedPatient.latestMorse) >= 25
-                                                        ? 'text-amber-400'
-                                                        : 'text-emerald-400'">Morse</span>
-                                            <span class="text-sm font-black"
-                                                :class="parseInt(selectedPatient.latestMorse) >= 45
-                                                    ? 'text-red-700'
-                                                    : parseInt(selectedPatient.latestMorse) >= 25
-                                                        ? 'text-amber-700'
-                                                        : 'text-emerald-700'"
-                                                x-text="selectedPatient.latestMorse"></span>
-                                        </button>
-                                    </template>
-                                    
-                                    <!-- MAAS score -->
-                                    <template x-if="selectedPatient?.latestMaas">
-                                        <button @click.stop="openGuidelineModal('maas', selectedPatient)"
-                                            class="flex items-center gap-1 bg-purple-50 border border-purple-100 hover:bg-purple-100 rounded-lg px-2 py-0.5 cursor-pointer hover:scale-105 transition-transform"
-                                            title="ดูแนวปฏิบัติ MAAS">
-                                            <i class="fa-solid fa-brain text-[9px] text-purple-400"></i>
-                                            <span class="text-[9px] font-black text-purple-400 uppercase tracking-wide">MAAS</span>
-                                            <span class="text-sm font-black text-purple-700" x-text="selectedPatient.latestMaas"></span>
-                                        </button>
-                                    </template>
-
-                                    <!-- SOS / PEWS score ล่าสุด (จากหน้า SOS Screening) -->
-                                    <template x-if="selectedPatient?.latestVitals">
-                                        <button @click.stop="openGuidelineModal(isAdult ? 'sos' : 'pews', selectedPatient)"
-                                            class="flex items-center gap-1 rounded-lg px-2 py-0.5 border cursor-pointer hover:scale-105 transition-transform"
-                                            :title="'ดูแนวปฏิบัติ ' + (isAdult ? 'SOS Score' : 'PEWS')"
-                                            :class="selectedPatient.latestVitals.alert_level === 'critical'
-                                                ? 'bg-red-50 border-red-200 hover:bg-red-100'
-                                                : selectedPatient.latestVitals.alert_level === 'watch'
-                                                    ? 'bg-amber-50 border-amber-200 hover:bg-amber-100'
-                                                    : 'bg-emerald-50 border-emerald-200 hover:bg-emerald-100'">
-                                            <i class="fa-solid fa-heart-pulse text-[9px]"
-                                                :class="selectedPatient.latestVitals.alert_level === 'critical' ? 'text-red-400' : selectedPatient.latestVitals.alert_level === 'watch' ? 'text-amber-400' : 'text-emerald-400'"></i>
-                                            <span class="text-[9px] font-black uppercase tracking-wide"
-                                                :class="selectedPatient.latestVitals.alert_level === 'critical' ? 'text-red-400' : selectedPatient.latestVitals.alert_level === 'watch' ? 'text-amber-400' : 'text-emerald-400'"
-                                                x-text="isAdult ? 'SOS' : 'PEWS'"></span>
-                                            <span class="text-sm font-black"
-                                                :class="selectedPatient.latestVitals.alert_level === 'critical' ? 'text-red-700' : selectedPatient.latestVitals.alert_level === 'watch' ? 'text-amber-700' : 'text-emerald-700'"
-                                                x-text="selectedPatient.latestVitals.total_score"></span>
-                                        </button>
-                                    </template>
-                                </div>
-                            </div>
-                            
-                            <!-- Sub Info Row -->
-                            <div class="flex gap-4 text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">
-                                <span x-text="'HN: ' + (selectedPatient?.hn || '-')"></span>
-                                <span x-text="'AN: ' + (selectedPatient?.an || '-')"></span>
-                                <span x-text="'อายุ: ' + (selectedPatient?.ageDisplay || selectedPatient?.age || '-')"></span>
-                                <span class="text-indigo-500" x-text="'แพทย์: ' + (selectedPatient?.doctor || '-')"></span>
-                            </div>
+                    <!-- Identity: name + HN / AN / Bed / Age / Attending -->
+                    <div class="ui-strip__id">
+                        <div class="ui-badge ui-badge--lg"><i data-lucide="user-round"></i></div>
+                        <div class="min-w-0">
+                            <h1 class="ui-strip__name" x-text="selectedPatient?.name"></h1>
+                            <dl class="ui-strip__meta">
+                                <div class="ui-bed"><dt>Bed</dt><dd x-text="selectedPatient?.bed"></dd></div>
+                                <div><dt>HN</dt><dd x-text="selectedPatient?.hn || '-'"></dd></div>
+                                <div><dt>AN</dt><dd x-text="selectedPatient?.an || '-'"></dd></div>
+                                <div><dt>อายุ</dt><dd x-text="selectedPatient?.ageDisplay || selectedPatient?.age || '-'"></dd></div>
+                                <div><dt>แพทย์</dt><dd x-text="selectedPatient?.doctor || '-'"></dd></div>
+                            </dl>
                         </div>
                     </div>
-                    
-                    <!-- Right: Bed & Close Button -->
-                    <div class="flex items-center gap-3 shrink-0 ml-4">
-                        <div class="bg-emerald-50 border-2 border-emerald-200 px-4 py-1.5 rounded-xl text-center">
-                            <span class="block text-[9px] font-black text-emerald-400 uppercase tracking-widest">Bed</span>
-                            <span class="text-2xl font-black text-emerald-700 leading-none" x-text="selectedPatient?.bed"></span>
-                        </div>
-                        <button @click="goBackToList()" title="กลับรายชื่อผู้ป่วย"
-                            class="w-11 h-11 rounded-xl flex items-center justify-center text-slate-300 hover:text-red-500 hover:bg-red-50 transition-all">
-                            <i class="fa-solid fa-circle-xmark text-3xl"></i>
-                        </button>
+
+                    <!-- CC / DX -->
+                    <dl class="ui-strip__clin">
+                        <div><dt>CC</dt><dd title="Chief Complaint" x-text="selectedPatient?.cc || selectedPatient?.CC || '—'"></dd></div>
+                        <div><dt>Dx</dt><dd title="Diagnosis" x-text="selectedPatient?.dx || selectedPatient?.DX || '—'"></dd></div>
+                    </dl>
+
+                    <!-- Compact risk score pills (click = guideline modal) -->
+                    <div class="ui-strip__scores">
+                            <template x-if="selectedPatient?.latestClass || selectedPatient?.latestClassPed">
+                                <div class="ui-pill ui-pill--info" style="cursor:default">
+                                    <i data-lucide="layers"></i>
+                                    <span class="ui-pill__label">Class</span>
+                                    <span class="ui-pill__val"
+                                        x-text="isAdult
+                                            ? (selectedPatient?.latestClass?.category ?? '—')
+                                            : (selectedPatient?.latestClassPed?.classType ?? '—')"></span>
+                                </div>
+                            </template>
+                            <template x-if="selectedPatient?.latestBraden">
+                                <button type="button" @click.stop="openGuidelineModal('braden', selectedPatient)" title="ดูแนวปฏิบัติ Braden"
+                                    class="ui-pill" :class="parseInt(selectedPatient.latestBraden) <= 12 ? 'ui-pill--alert' : parseInt(selectedPatient.latestBraden) <= 16 ? 'ui-pill--warn' : 'ui-pill--ok'">
+                                    <i data-lucide="bed-double"></i>
+                                    <span class="ui-pill__label">Braden</span>
+                                    <span class="ui-pill__val" x-text="selectedPatient.latestBraden"></span>
+                                </button>
+                            </template>
+                            <template x-if="selectedPatient?.latestMorse">
+                                <button type="button" @click.stop="openGuidelineModal('morse', selectedPatient)" title="ดูแนวปฏิบัติ Morse"
+                                    class="ui-pill" :class="parseInt(selectedPatient.latestMorse) >= 45 ? 'ui-pill--alert' : parseInt(selectedPatient.latestMorse) >= 25 ? 'ui-pill--warn' : 'ui-pill--ok'">
+                                    <i data-lucide="footprints"></i>
+                                    <span class="ui-pill__label">Morse</span>
+                                    <span class="ui-pill__val" x-text="selectedPatient.latestMorse"></span>
+                                </button>
+                            </template>
+                            <template x-if="selectedPatient?.latestMaas">
+                                <button type="button" @click.stop="openGuidelineModal('maas', selectedPatient)" title="ดูแนวปฏิบัติ MAAS"
+                                    class="ui-pill ui-pill--info" >
+                                    <i data-lucide="brain"></i>
+                                    <span class="ui-pill__label">MAAS</span>
+                                    <span class="ui-pill__val" x-text="selectedPatient.latestMaas"></span>
+                                </button>
+                            </template>
+                            <template x-if="selectedPatient?.latestVitals">
+                                <button type="button" @click.stop="openGuidelineModal(isAdult ? 'sos' : 'pews', selectedPatient)"
+                                    class="ui-pill"
+                                    :title="'ดูแนวปฏิบัติ ' + (isAdult ? 'SOS Score' : 'PEWS')"
+                                    :class="selectedPatient.latestVitals.alert_level === 'critical' ? 'ui-pill--alert' : selectedPatient.latestVitals.alert_level === 'watch' ? 'ui-pill--warn' : 'ui-pill--ok'">
+                                    <i data-lucide="heart-pulse"></i>
+                                    <span class="ui-pill__label" x-text="isAdult ? 'SOS' : 'PEWS'"></span>
+                                    <span class="ui-pill__val" x-text="selectedPatient.latestVitals.total_score"></span>
+                                </button>
+                            </template>
                     </div>
 
+                    <!-- Back to patient list -->
+                    <button type="button" @click="goBackToList()" title="กลับรายชื่อผู้ป่วย" aria-label="กลับรายชื่อผู้ป่วย"
+                        class="ui-icon-btn"><i data-lucide="x"></i></button>
                 </div>
             </header>
 
@@ -410,7 +331,7 @@
                 <!-- ===== SIDEBAR (compact, sticky, full-height) ===== -->
                 <aside
                     :class="isSidebarCollapsed ? 'w-16' : 'w-72'"
-                    class="border-r border-slate-200 bg-white transition-all duration-300 ease-in-out flex flex-col relative z-50 no-print h-full overflow-hidden"
+                    class="ui-aside transition-all duration-300 ease-in-out flex flex-col relative z-50 no-print h-full overflow-hidden"
                     @click.away="showAddDocumentDropdown = false">
 
                     <!-- Toggle button -->
@@ -456,7 +377,7 @@
                     </div>
 
                     <!-- Nav list (scrollable, compact) -->
-                    <nav class="flex-1 overflow-y-auto px-3 pb-3 space-y-1.5">
+                    <nav class="flex-1 overflow-y-auto px-3 pb-3 ui-nav" aria-label="Nursing forms">
                         <template x-for="form in activeForms" :key="form.id">
                             <button x-show="
                                     (isAdult && !['assess_initial_ped', 'patient_class_ped'].includes(form.id)) ||
@@ -464,21 +385,14 @@
                                 "
                                 @click="selectForm(form)"
                                 :title="form.title"
-                                :class="currentForm?.id === form.id
-                                    ? 'bg-slate-800 border-slate-800 text-white shadow-md'
-                                    : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200 hover:border-slate-300'"
-                                class="border transition-all text-left group w-full rounded-xl">
-                                <!-- Expanded mode -->
-                                <div x-show="!isSidebarCollapsed" class="flex items-center gap-3 px-3.5 py-2.5">
-                                    <i class="fa-solid text-[15px] shrink-0"
-                                       :class="[form.icon, currentForm?.id === form.id ? 'text-slate-300' : 'text-slate-500']"></i>
-                                    <span class="text-sm font-bold leading-snug truncate" x-text="form.title"></span>
-                                </div>
-                                <!-- Collapsed mode (icon only) -->
-                                <div x-show="isSidebarCollapsed" class="flex items-center justify-center py-3">
-                                    <i class="fa-solid text-lg"
-                                       :class="[form.icon, currentForm?.id === form.id ? 'text-white' : 'text-slate-500']"></i>
-                                </div>
+                                :aria-current="currentForm?.id === form.id ? 'page' : null"
+                                :class="[currentForm?.id === form.id ? 'is-active' : '', isSidebarCollapsed ? 'is-collapsed' : '']"
+                                class="ui-nav-item">
+                                <span class="ui-nav-ic" x-html="uiFormIcon(form.icon)"></span>
+                                <span x-show="!isSidebarCollapsed" class="ui-nav-text" x-text="form.title"></span>
+                                <span x-show="(form.id === 'assess_initial' && hasAssessmentDataFor(selectedPatient?.an)) || (form.id === 'assess_initial_ped' && hasAssessmentPedDataFor(selectedPatient?.an)) || (form.id === 'patient_class' && !!selectedPatient?.latestClass) || (form.id === 'patient_class_ped' && !!selectedPatient?.latestClassPed) || (form.id === 'fall_risk' && !!selectedPatient?.latestMorse) || (form.id === 'braden_scale' && !!selectedPatient?.latestBraden)"
+                                      :class="isSidebarCollapsed ? 'is-dot' : ''"
+                                      class="ui-done" title="มีข้อมูลบันทึกแล้ว" aria-label="มีข้อมูลบันทึกแล้ว"><i data-lucide="check"></i></span>
                             </button>
                         </template>
                     </nav>
@@ -1320,6 +1234,12 @@
                                     </div>
                                 </section>
                             </form>
+                        <!-- Bottom action bar (same handlers as the top bar) -->
+                        <div class="ui-actionbar no-print" data-ui="adult">
+                            <button type="button" @click="viewMode = 'detail'">ยกเลิก</button>
+                            <button type="button" @click="printAssessment()"><i data-lucide="printer"></i> พิมพ์เอกสาร</button>
+                            <button type="button" @click="saveAssessmentData()"><i data-lucide="save"></i> บันทึกข้อมูล</button>
+                        </div>
                         </div>
                         <div x-show="currentForm?.id === 'assess_initial'" x-cloak class="flex flex-col items-center">              
                             <div id="a4-print-template" class="w-full">
@@ -2982,6 +2902,12 @@
                                     </div>
                         
                                 </form>
+                        <!-- Bottom action bar (same handlers as the top bar) -->
+                        <div class="ui-actionbar no-print" data-ui="ped">
+                            <button type="button" @click="viewMode = 'detail'">ยกเลิก</button>
+                            <button type="button" @click="printPedAssessment()"><i data-lucide="printer"></i> พิมพ์เอกสาร</button>
+                            <button type="button" @click="saveAssessmentPedData()"><i data-lucide="save"></i> บันทึกข้อมูล</button>
+                        </div>
                             </div>
                         </div>
                 <div x-show="currentForm?.id === 'fall_risk'" x-cloak>
