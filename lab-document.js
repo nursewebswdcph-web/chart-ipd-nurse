@@ -5,7 +5,7 @@ function labDocument(patient, sb) {
     // Proxying the client inside nested x-data can recurse through circular internals.
     const client = sb;
     return {
-        patient, profile:null, isAdmin:false, loading:true, saving:false, errorMessage:'', notice:'',
+        patient, profile:null, isAdmin:false, loading:true, saving:false, savingResult:false, errorMessage:'', notice:'',
         _patientKey:'',
         syncPatient(p){
             if(!p)return;
@@ -26,7 +26,7 @@ function labDocument(patient, sb) {
         currentTab:'follow', settings:[], orders:[], followups:[], auditRows:[], auditId:null, editingFollow:null,
         form:{settingId:'',customName:'',sentDate:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10),source:'ward',sourceDetail:'',notes:'',bottles:1,customDates:[]},
         settingForm:{id:'',test_name:'',days:'3,5'},
-        resultForm:{status:'pending',value:'',details:'',receivedDate:new Date().toISOString().slice(0,10)},
+        resultForm:{value:'',details:'',receivedDate:new Date().toISOString().slice(0,10)},
         get isHC(){const s=this.settings.find(x=>x.id===this.form.settingId);return !!s&&['Hemoculture','PD culture (ขวด Hemo)','Body fluids culture (ขวด Hemo)'].includes(s.test_name)},
         get selectedSetting(){return this.settings.find(x=>x.id===this.form.settingId)},
         get scheduleText(){const s=this.selectedSetting;return s?(s.followup_days||[]).map(n=>'D'+n+' ('+this.thaiDate(this.addDays(this.form.sentDate,n))+')').join(', ')||'ยังไม่ได้กำหนดรอบติดตาม':'-'},
@@ -93,15 +93,21 @@ function labDocument(patient, sb) {
                 await this.load();this.currentTab='follow';this.notice='บันทึกการส่งตรวจเรียบร้อย'+(names.length===2?' (สร้าง H/C 1 และ H/C 2 แล้ว)':'');
             }catch(e){this.errorMessage=e.message||String(e)}finally{this.saving=false}
         },
-        editResult(f){this.editingFollow=f;this.resultForm={status:f.result_status||'pending',value:f.result_value||'',details:f.result_details||'',receivedDate:f.received_date||this.today()}},
+        editResult(f){this.editingFollow=f;this.resultForm={value:f.result_value||'',details:f.result_details||'',receivedDate:f.received_date||this.today()}},
         async saveResult(){
+            if(this.savingResult)return;
             try{
                 const f=this.editingFollow;if(!f)throw new Error('ไม่พบรอบติดตาม');
-                if(this.resultForm.status!=='pending'&&!this.resultForm.value.trim())throw new Error('กรุณาบันทึกผลตรวจ');
-                const now=new Date().toISOString(),status=this.resultForm.status;
-                const {error}=await client.from('lab_followups').update({result_status:status,result_value:this.resultForm.value.trim()||null,result_details:this.resultForm.details.trim()||null,received_date:this.resultForm.receivedDate||null,updated_by:this.profile.id,updated_by_name:this.profile.full_name||this.profile.username||null,updated_at:now,resolved_at:status==='final'?now:null}).eq('id',f.id);
-                if(error)throw error;this.editingFollow=null;await this.load();this.notice=status==='final'?'บันทึกผลสมบูรณ์ ปิดการแจ้งเตือนเฉพาะรอบนี้แล้ว':'บันทึกผลแล้ว ระบบยังแจ้งเตือนจนกว่าจะบันทึกผลสมบูรณ์';
-            }catch(e){this.errorMessage=e.message||String(e)}
+                const value=String(this.resultForm.value||'').trim();
+                if(!value)throw new Error('กรุณาบันทึกผลตรวจก่อนยืนยัน');
+                const isEdit=!!(f.result_value||f.result_details||f.result_status==='final');
+                const action=isEdit?'ยืนยันการแก้ไขผลตรวจ':'ยืนยันการบันทึกผลตรวจ';
+                if(!window.confirm(action+' รายการ '+this.orderName(f.specimen_order_id)+' รอบ D'+f.days_after_send+'?\n\nเมื่อยืนยันแล้ว ระบบจะถือว่าผลรอบนี้สมบูรณ์และปิดการแจ้งเตือนของรอบนี้'))return;
+                this.savingResult=true;
+                const now=new Date().toISOString();
+                const {error}=await client.from('lab_followups').update({result_status:'final',result_value:value,result_details:this.resultForm.details.trim()||null,received_date:this.resultForm.receivedDate||null,updated_by:this.profile.id,updated_by_name:this.profile.full_name||this.profile.username||null,updated_at:now,resolved_at:now}).eq('id',f.id);
+                if(error)throw error;this.editingFollow=null;await this.load();this.notice=isEdit?'แก้ไขผลตรวจและยืนยันผลสมบูรณ์เรียบร้อย':'ยืนยันบันทึกผลสมบูรณ์เรียบร้อย ปิดการแจ้งเตือนเฉพาะรอบนี้แล้ว';
+            }catch(e){this.errorMessage=e.message||String(e)}finally{this.savingResult=false}
         },
         async showAudit(f){
             this.auditId=f.id;const {data,error}=await client.from('lab_result_audit').select('id,action,old_data,new_data,changed_by_name,changed_at').eq('record_id',f.id).order('changed_at',{ascending:false});
