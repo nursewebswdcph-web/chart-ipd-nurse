@@ -47,6 +47,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- CANDI AI Assistant Components -->
     <link rel="stylesheet" href="style.css?v=20260910_01">
+    <link rel="stylesheet" href="ui-font.css?v=20261206_02">
     <script src="app.js?v=20260910_01" charset="UTF-8" defer></script>
 
     <style>
@@ -211,7 +212,7 @@
        Preserves Alpine bindings, form controls, handlers and print DOM.
     ========================================================= */
     @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
-    [x-show="viewMode === 'chart'"], [x-show="viewMode === 'chart'"] * { font-family: 'IBM Plex Sans Thai','Inter',sans-serif; }
+    [x-show="viewMode === 'chart'"], [x-show="viewMode === 'chart'"] * { font-family: var(--ui-font, 'Google Sans','IBM Plex Sans Thai','Sarabun',sans-serif); }
     [x-show="viewMode === 'chart'"] { background:#F8FAFC !important; color:#1E293B; }
     [x-show="viewMode === 'chart'"] input, [x-show="viewMode === 'chart'"] select, [x-show="viewMode === 'chart'"] textarea, [x-show="viewMode === 'chart'"] button { font-family: inherit; }
     input[type="number"], input[type="date"], input[type="time"], input[inputmode="numeric"],

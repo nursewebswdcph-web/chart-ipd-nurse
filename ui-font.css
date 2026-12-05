@@ -1,0 +1,33 @@
+/* ==========================================================================
+   ui-font.css – Google Sans for the whole on-screen UI
+   (login, ward selection, registry, chart, SOS screening).
+
+   - Screen only: printed documents keep their original Sarabun styling
+     (separate print windows + @media print rules are untouched).
+   - The on-screen A4 preview (.a4-page) is the print document, so it keeps Sarabun.
+   - Google Sans has no Thai glyphs, so Thai text falls back per-glyph to
+     IBM Plex Sans Thai, then Sarabun.
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@300..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap');
+
+:root {
+    --ui-font: 'Google Sans', 'Google Sans Flex', 'IBM Plex Sans Thai', 'Sarabun', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@media screen {
+    html body,
+    body button,
+    body input,
+    body select,
+    body textarea,
+    body .font-sans {
+        font-family: var(--ui-font);
+    }
+
+    /* Print documents shown on screen: unchanged */
+    .a4-page,
+    .a4-page * {
+        font-family: 'Sarabun', sans-serif !important;
+    }
+}
