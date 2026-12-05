@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ipd-nurse-workbench-v20260830_31';
+const CACHE_NAME = 'ipd-nurse-workbench-v20261206_32';
 
 // Install: Skip waiting immediately to activate new SW
 self.addEventListener('install', (event) => {
