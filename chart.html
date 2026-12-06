@@ -321,7 +321,7 @@
                     </div>
 
                     <!-- Back to patient list -->
-                    <button type="button" @click="goBackToList()" title="กลับรายชื่อผู้ป่วย" aria-label="กลับรายชื่อผู้ป่วย"
+                    <button type="button" @click.prevent.stop="goBackToList()" title="กลับรายชื่อผู้ป่วย" aria-label="กลับรายชื่อผู้ป่วย"
                         class="ui-icon-btn"><i data-lucide="x"></i></button>
                 </div>
             </header>
