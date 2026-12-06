@@ -1732,17 +1732,25 @@ function nurseApp() {
         // goBackToList — ปุ่ม X/ปิดใน chart.html กลับไปหน้า patients.html
         // ============================================================
         goBackToList() {
-            // Clear chart-specific session data but keep current ward
-            sessionStorage.removeItem('chart_patient');
-            sessionStorage.removeItem('chart_target_form');
-            // เคลียร์ backup ใน localStorage ด้วย ป้องกันข้อมูลผู้ป่วยคนเก่าหลุดไปให้คนไข้คนถัดไปตอนกู้คืน
+            // ปิด Chart แบบรวมศูนย์ ใช้ได้กับทุกเอกสารและทุกหน้าใน Chart
+            // Clear chart-specific session data but keep current ward and patient registry.
             try {
+                sessionStorage.removeItem('chart_patient');
+                sessionStorage.removeItem('chart_target_form');
                 localStorage.removeItem('chart_patient_backup');
                 localStorage.removeItem('chart_patient_backup_ward');
                 localStorage.removeItem('chart_patient_backup_form');
-            } catch (e) { /* ignore */ }
-            // Reset view mode to list for patients page
+            } catch (e) { /* ignore storage errors */ }
+
+            // Reset transient chart state so no selected document keeps the chart view alive.
+            this.currentForm = null;
+            this.currentPageIndex = 0;
+            this.showAddDocumentDropdown = false;
+            this.selectedPatient = null;
             this.viewMode = 'list';
+
+            // Move focus away from the close control and return to the top of the registry.
+            window.scrollTo({ top: 0, behavior: 'auto' });
         },
         initNightShift() {
             const saved = localStorage.getItem('isNightShift');
